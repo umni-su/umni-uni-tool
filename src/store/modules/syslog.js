@@ -1,17 +1,55 @@
 import {invoke} from "@tauri-apps/api/core";
 import {listen} from "@tauri-apps/api/event";
+import {LazyStore} from '@tauri-apps/plugin-store';
 import {storage} from "@/store/devices/device_store.js";
+
+const syslogStore = new LazyStore('syslog.json');
+
+const DEFAULT_PORT = 514;
+
+function normalizePort(value) {
+  const port = Number(value)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('Порт syslog должен быть целым числом от 1 до 65535')
+  }
+  return port
+}
+
+/** Запускает (или перезапускает) Rust-листенер с текущим портом и фильтром устройств. */
+async function startListener({state, commit}) {
+  const devices = await storage.loadSavedDevices()
+  // В device_store hostname может быть "umni-xxxx.local", а в syslog — "umni-xxxx".
+  const allowedHosts = devices
+    .map(d => d.hostname?.replace(/\.local\.?$/, ''))
+    .filter(Boolean)
+  const allowedIps = devices.map(d => d.ip).filter(Boolean)
+
+  try {
+    await invoke('start_syslog_listener', {
+      port: state.port,
+      allowedHosts,
+      allowedIps,
+    })
+    commit('setStarted', true)
+  } catch (error) {
+    // Не роняем инициализацию приложения: SSE продолжает работать как раньше.
+    commit('setStatus', `error: ${error}`)
+    commit('setStarted', false)
+  }
+}
 
 /**
  * Syslog UDP-листенер.
  *
  * Работает параллельно с SSE: слушает отдельные Tauri-события `syslog-data` /
  * `syslog-status`, поэтому не дублирует сообщения в `sse.js`.
+ * Порт хранится здесь же (syslog.json) и восстанавливается при запуске.
  * Когда SSE будет отключён, достаточно переключить компоненты на этот модуль.
  */
 const syslogModule = {
   namespaced: true,
   state: () => ({
+    port: DEFAULT_PORT,
     messages: [],
     status: 'idle',
     error: null,
@@ -21,11 +59,15 @@ const syslogModule = {
     dataUnListen: null,
   }),
   getters: {
+    port: state => state.port,
     lastMessage: state => state.messages.length ? state.messages[state.messages.length - 1] : null,
     lastPayload: state => state.messages.length ? state.messages[state.messages.length - 1].data : null,
     isListening: state => state.status === 'listening',
   },
   mutations: {
+    setPort(state, port) {
+      state.port = port
+    },
     addMessage(state, message) {
       state.messages.push({
         id: Date.now(),
@@ -53,10 +95,18 @@ const syslogModule = {
   },
   actions: {
     /**
-     * Запускает (или обновляет фильтр уже запущенного) листенера.
-     * Фильтр строится по сохранённым устройствам: hostname и IP из device_store.
+     * Восстанавливает порт из store, подписывается на Tauri-события и запускает листенер.
      */
     async initSyslog({state, commit}) {
+      const storedPort = await syslogStore.get('port')
+      if (storedPort !== null && storedPort !== undefined) {
+        try {
+          commit('setPort', normalizePort(storedPort))
+        } catch {
+          commit('setPort', DEFAULT_PORT)
+        }
+      }
+
       if (!state.statusUnListen) {
         commit('setStatusUnListen', await listen('syslog-status', event => {
           commit('setStatus', event.payload)
@@ -69,20 +119,20 @@ const syslogModule = {
         }))
       }
 
-      const devices = await storage.loadSavedDevices()
-      // В device_store hostname может быть "umni-xxxx.local", а в syslog — "umni-xxxx".
-      const allowedHosts = devices
-        .map(d => d.hostname?.replace(/\.local\.?$/, ''))
-        .filter(Boolean)
-      const allowedIps = devices.map(d => d.ip).filter(Boolean)
+      await startListener({state, commit})
+    },
 
-      try {
-        await invoke('start_syslog_listener', {allowedHosts, allowedIps})
-        commit('setStarted', true)
-      } catch (error) {
-        // Не роняем инициализацию приложения: SSE продолжает работать как раньше.
-        commit('setStatus', `error: ${error}`)
-        commit('setStarted', false)
+    /**
+     * Меняет порт из UI, сохраняет его между перезапусками и сразу перезапускает листенер.
+     */
+    async setPort({state, commit}, value) {
+      const port = normalizePort(value)
+      await syslogStore.set('port', port)
+      await syslogStore.save()
+      commit('setPort', port)
+
+      if (state.started) {
+        await startListener({state, commit})
       }
     },
 

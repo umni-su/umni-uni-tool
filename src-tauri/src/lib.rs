@@ -1,5 +1,5 @@
 use futures_util::StreamExt;
-use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
+use mdns_sd::{ServiceDaemon, ServiceEvent};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -20,15 +20,8 @@ struct SyslogRunner {
 
 struct SyslogState(Mutex<Option<SyslogRunner>>);
 
-/// Процесс mDNS держим живым: иначе advertisement `_umni_srv._udp` умрёт вместе с командой.
-struct MdnsState {
-    daemon: Mutex<Option<ServiceDaemon>>,
-    advertised: AtomicBool,
-}
-
-/// Порт syslog. Устройства должны быть настроены на тот же порт.
-/// ВАЖНО: <1024 привилегирован на Linux/macOS/Android — при необходимости замените константу.
-const SYSLOG_PORT: u16 = 514;
+/// Демон mDNS для discovery устройств. Держим живым между вызовами команд.
+struct MdnsState(Mutex<Option<ServiceDaemon>>);
 
 /// Возвращает (hostname, tag, JSON) из строки `<PRI>host tag: {...}`.
 fn parse_syslog_packet(packet: &str) -> Option<(String, String, Value)> {
@@ -278,7 +271,7 @@ async fn upload_firmware(
 
 /// Возвращает общий mDNS-демон, создавая его при первом вызове.
 fn ensure_mdns_daemon(state: &State<'_, MdnsState>) -> Result<ServiceDaemon, String> {
-    let mut lock = state.daemon.lock().map_err(|_| "Failed to lock mDNS state")?;
+    let mut lock = state.0.lock().map_err(|_| "Failed to lock mDNS state")?;
     if let Some(daemon) = lock.as_ref() {
         return Ok(daemon.clone());
     }
@@ -286,28 +279,6 @@ fn ensure_mdns_daemon(state: &State<'_, MdnsState>) -> Result<ServiceDaemon, Str
     let daemon = ServiceDaemon::new().map_err(|e| e.to_string())?;
     *lock = Some(daemon.clone());
     Ok(daemon)
-}
-
-/// Публикуем `_umni_srv._udp`, чтобы прошивка нашла syslog-сервер по mDNS.
-fn advertise_syslog_service(state: &State<'_, MdnsState>) -> Result<(), String> {
-    if state.advertised.swap(true, Ordering::SeqCst) {
-        return Ok(());
-    }
-
-    let daemon = ensure_mdns_daemon(state)?;
-    let info = ServiceInfo::new(
-        "_umni_srv._udp.local.",
-        "umni-tool",
-        "umni-tool.local.",
-        (),
-        SYSLOG_PORT,
-        None::<HashMap<String, String>>,
-    )
-    .map_err(|e| e.to_string())?
-    .enable_addr_auto();
-
-    daemon.register(info).map_err(|e| e.to_string())?;
-    Ok(())
 }
 
 #[tauri::command]
@@ -446,16 +417,20 @@ async fn stop_sse_stream(state: State<'_, SseState>) -> Result<(), String> {
     Ok(())
 }
 
-/// Запускает syslog UDP-листенер на SYSLOG_PORT.
+/// Запускает syslog UDP-листенер на указанном порту.
+/// Порт приходит из store фронтенда (там же хранится между перезапусками).
 /// Если списки устройств пусты — пакеты принимаются от всех (для первого запуска).
 #[tauri::command]
 fn start_syslog_listener(
     app: AppHandle,
     state: State<'_, SyslogState>,
-    mdns: State<'_, MdnsState>,
+    port: u16,
     allowed_hosts: Option<Vec<String>>,
     allowed_ips: Option<Vec<String>>,
 ) -> Result<(), String> {
+    if port == 0 {
+        return Err("Syslog port must be in 1..=65535".into());
+    }
     // Остановим предыдущий листенер и дождёмся закрытия его сокета,
     // иначе повторный bind на Windows упадёт с "address already in use".
     let old = state.0.lock().map_err(|_| "Failed to lock syslog state")?.take();
@@ -464,8 +439,8 @@ fn start_syslog_listener(
         let _ = old.handle.join();
     }
 
-    let socket = UdpSocket::bind(("0.0.0.0", SYSLOG_PORT)).map_err(|e| {
-        let err = format!("Failed to bind UDP port {}: {}", SYSLOG_PORT, e);
+    let socket = UdpSocket::bind(("0.0.0.0", port)).map_err(|e| {
+        let err = format!("Failed to bind UDP port {}: {}", port, e);
         let _ = app.emit("syslog-status", format!("error: {}", err));
         err
     })?;
@@ -547,10 +522,6 @@ fn start_syslog_listener(
         *lock = Some(SyslogRunner { stop, handle });
     }
 
-    // mDNS — best effort: сокет уже слушает, ошибка advertisement'а не должна ронять листенер.
-    if let Err(e) = advertise_syslog_service(&mdns) {
-        let _ = app.emit("syslog-status", format!("error: mDNS: {}", e));
-    }
     Ok(())
 }
 
@@ -590,10 +561,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(SseState(Mutex::new(None)))
         .manage(SyslogState(Mutex::new(None)))
-        .manage(MdnsState {
-            daemon: Mutex::new(None),
-            advertised: AtomicBool::new(false),
-        })
+        .manage(MdnsState(Mutex::new(None)))
         .plugin(tauri_plugin_store::Builder::new().build())
         .setup(|app| {
             if cfg!(debug_assertions) {
