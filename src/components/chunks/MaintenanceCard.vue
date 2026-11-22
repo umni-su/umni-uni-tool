@@ -22,7 +22,7 @@ export default {
       return formatBytes(this.file?.size)
     },
     canUpload(){
-      return this.size?.val < 1.9 && this.size?.sizes === 'Mb' && this.file?.name?.startsWith("umni-uni")
+      return this.size?.val < 1.9 && this.size?.sizes === 'Mb' && this.file?.name?.startsWith("umni-")
     }
   },
   watch:{
