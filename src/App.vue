@@ -54,6 +54,10 @@ export default {
           this.$store.dispatch('closeSSE')
           await this.$store.dispatch('initSSE')
 
+          // Syslog UDP слушаем параллельно: он эмитит в syslog-data/syslog-status,
+          // поэтому SSE-сообщения не дублируются. SSE пока оставляем как есть.
+          await this.$store.dispatch('syslog/initSyslog')
+
           this.loading = true
           try {
             const res = await this.getSystemInfo()
@@ -118,6 +122,7 @@ export default {
       this.unListenDevices()
       this.unListenDevices = null
     }
+    this.$store.dispatch('syslog/closeSyslog')
   },
   created() {
     this.visible = true

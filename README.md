@@ -36,6 +36,20 @@ npm run tauri build
 npm run android build
 ```
 
+### Syslog UDP-листенер
+
+Приложение параллельно с SSE слушает один UDP-порт (`SYSLOG_PORT` в
+`src-tauri/src/lib.rs`, сейчас `514`) и принимает пакеты от всех устройств.
+Пакеты разбираются в формате `<PRI>hostname tag: {...}`, фильтруются по
+сохранённым устройствам и попадают в Tauri-события `syslog-data` /
+`syslog-status`. SSE при этом не отключён: события `fw_update` и `rf433_scan`
+по-прежнему приходят через него.
+
+В `src-tauri/src/lib.rs` есть закомментированное место под уведомления, а
+`src/store/modules/syslog.js` хранит принятые пакеты.
+Порт <1024 привилегирован на Linux/macOS/Android — при необходимости измените
+константу и перенастройте устройства.
+
 ### Скриншоты
 
 [![UMNI-UNI-D-HOME.png](https://docs.umni.su/uploads/images/gallery/2026-06/scaled-1680-/sYjwGx5uZ3gI5InZ-umni-uni-d-home.png)](https://docs.umni.su/uploads/images/gallery/2026-06/sYjwGx5uZ3gI5InZ-umni-uni-d-home.png)

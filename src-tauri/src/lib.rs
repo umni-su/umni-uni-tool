@@ -1,13 +1,61 @@
 use futures_util::StreamExt;
-use mdns_sd::{ServiceDaemon, ServiceEvent};
+use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::collections::HashMap;
-use std::net::IpAddr;
-use std::sync::Mutex;
+use std::collections::{HashMap, HashSet};
+use std::net::{IpAddr, UdpSocket};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, State};
 
 struct SseState(Mutex<Option<tauri::async_runtime::JoinHandle<()>>>);
+
+/// Syslog UDP-листенер: один сокет на все устройства.
+/// Остановка по флагу — поток сам выйдёт на следующем таймауте recv().
+struct SyslogRunner {
+    stop: Arc<AtomicBool>,
+    handle: std::thread::JoinHandle<()>,
+}
+
+struct SyslogState(Mutex<Option<SyslogRunner>>);
+
+/// Процесс mDNS держим живым: иначе advertisement `_umni_srv._udp` умрёт вместе с командой.
+struct MdnsState {
+    daemon: Mutex<Option<ServiceDaemon>>,
+    advertised: AtomicBool,
+}
+
+/// Порт syslog. Устройства должны быть настроены на тот же порт.
+/// ВАЖНО: <1024 привилегирован на Linux/macOS/Android — при необходимости замените константу.
+const SYSLOG_PORT: u16 = 514;
+
+/// Возвращает (hostname, tag, JSON) из строки `<PRI>host tag: {...}`.
+fn parse_syslog_packet(packet: &str) -> Option<(String, String, Value)> {
+    let text = packet.trim();
+
+    let text = match text.strip_prefix('<') {
+        Some(rest) => {
+            let end = rest.find('>')?;
+            &rest[end + 1..]
+        }
+        None => text,
+    };
+
+    // Первый ": " отделяет tag от JSON; внутри JSON разделитель тоже есть,
+    // но до него тег уже закончен.
+    let (head, json_part) = text.split_once(": ")?;
+    let mut words = head.split_whitespace();
+    let hostname = words.next()?.to_string();
+    let tag = words.collect::<Vec<_>>().join(" ");
+
+    let data: Value = serde_json::from_str(json_part.trim()).ok()?;
+    if !data.is_object() {
+        return None;
+    }
+
+    Some((hostname, tag, data))
+}
 
 // Middleware: проверяет, является ли хост локальным IP (192.168.x.x, 10.x.x.x и т.д.)
 fn is_private_ip(host: &str) -> bool {
@@ -228,10 +276,46 @@ async fn upload_firmware(
     Ok(res_text)
 }
 
+/// Возвращает общий mDNS-демон, создавая его при первом вызове.
+fn ensure_mdns_daemon(state: &State<'_, MdnsState>) -> Result<ServiceDaemon, String> {
+    let mut lock = state.daemon.lock().map_err(|_| "Failed to lock mDNS state")?;
+    if let Some(daemon) = lock.as_ref() {
+        return Ok(daemon.clone());
+    }
+
+    let daemon = ServiceDaemon::new().map_err(|e| e.to_string())?;
+    *lock = Some(daemon.clone());
+    Ok(daemon)
+}
+
+/// Публикуем `_umni_srv._udp`, чтобы прошивка нашла syslog-сервер по mDNS.
+fn advertise_syslog_service(state: &State<'_, MdnsState>) -> Result<(), String> {
+    if state.advertised.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+
+    let daemon = ensure_mdns_daemon(state)?;
+    let info = ServiceInfo::new(
+        "_umni_srv._udp.local.",
+        "umni-tool",
+        "umni-tool.local.",
+        (),
+        SYSLOG_PORT,
+        None::<HashMap<String, String>>,
+    )
+    .map_err(|e| e.to_string())?
+    .enable_addr_auto();
+
+    daemon.register(info).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 #[tauri::command]
-fn start_mdns_discovery(app: tauri::AppHandle) {
-    let mdns = ServiceDaemon::new().unwrap();
-    let receiver = mdns.browse("_umni_api._tcp.local.").unwrap();
+fn start_mdns_discovery(app: tauri::AppHandle, state: State<'_, MdnsState>) -> Result<(), String> {
+    let mdns = ensure_mdns_daemon(&state)?;
+    let receiver = mdns
+        .browse("_umni_api._tcp.local.")
+        .map_err(|e| e.to_string())?;
 
     std::thread::spawn(move || {
         while let Ok(event) = receiver.recv() {
@@ -248,14 +332,15 @@ fn start_mdns_discovery(app: tauri::AppHandle) {
                     txt_data.insert(item.key().to_string(), item.val_str().to_string());
                 }
 
-                app.emit(
+                let _ = app.emit(
                     "device-found",
                     (info.get_fullname().to_string(), hostname, ips, txt_data),
-                )
-                .unwrap();
+                );
             }
         }
     });
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -361,11 +446,154 @@ async fn stop_sse_stream(state: State<'_, SseState>) -> Result<(), String> {
     Ok(())
 }
 
+/// Запускает syslog UDP-листенер на SYSLOG_PORT.
+/// Если списки устройств пусты — пакеты принимаются от всех (для первого запуска).
+#[tauri::command]
+fn start_syslog_listener(
+    app: AppHandle,
+    state: State<'_, SyslogState>,
+    mdns: State<'_, MdnsState>,
+    allowed_hosts: Option<Vec<String>>,
+    allowed_ips: Option<Vec<String>>,
+) -> Result<(), String> {
+    // Остановим предыдущий листенер и дождёмся закрытия его сокета,
+    // иначе повторный bind на Windows упадёт с "address already in use".
+    let old = state.0.lock().map_err(|_| "Failed to lock syslog state")?.take();
+    if let Some(old) = old {
+        old.stop.store(true, Ordering::SeqCst);
+        let _ = old.handle.join();
+    }
+
+    let socket = UdpSocket::bind(("0.0.0.0", SYSLOG_PORT)).map_err(|e| {
+        let err = format!("Failed to bind UDP port {}: {}", SYSLOG_PORT, e);
+        let _ = app.emit("syslog-status", format!("error: {}", err));
+        err
+    })?;
+    socket
+        .set_read_timeout(Some(Duration::from_millis(250)))
+        .map_err(|e| e.to_string())?;
+
+    let allowed_hosts: HashSet<String> = allowed_hosts
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect();
+    let allowed_ips: HashSet<String> = allowed_ips
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect();
+    let filter_enabled = !allowed_hosts.is_empty() || !allowed_ips.is_empty();
+
+    let stop = Arc::new(AtomicBool::new(false));
+    let stop_thread = Arc::clone(&stop);
+    let app_thread = app.clone();
+
+    let handle = std::thread::spawn(move || {
+        let mut buf = [0u8; 2048];
+        let _ = app_thread.emit("syslog-status", "listening");
+
+        while !stop_thread.load(Ordering::SeqCst) {
+            let (len, from) = match socket.recv_from(&mut buf) {
+                Ok(v) => v,
+                Err(ref e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock
+                        || e.kind() == std::io::ErrorKind::TimedOut =>
+                {
+                    continue;
+                }
+                Err(e) => {
+                    let _ = app_thread.emit("syslog-status", format!("error: {}", e));
+                    break;
+                }
+            };
+
+            let packet = String::from_utf8_lossy(&buf[..len]);
+            let Some((hostname, tag, data)) = parse_syslog_packet(&packet) else {
+                continue;
+            };
+
+            let source_ip = from.ip().to_string();
+            if filter_enabled
+                && !allowed_hosts.contains(&hostname)
+                && !allowed_ips.contains(&source_ip)
+            {
+                continue;
+            }
+
+            // TODO: место под уведомления здесь (tauri-plugin-notification уже подключён).
+            // let _ = tauri_plugin_notification::NotificationExt::notification(...)
+            //     .title(&format!("{}: {}", hostname, tag))
+            //     .body(&data.to_string())
+            //     .show();
+
+            let payload = json!({
+                "event": "sensor",
+                "transport": "syslog",
+                "tag": tag,
+                "hostname": hostname,
+                "sourceIp": source_ip,
+                "data": data
+            });
+
+            let _ = app_thread.emit("syslog-data", payload);
+        }
+
+        let _ = app_thread.emit("syslog-status", "stopped");
+    });
+
+    {
+        let mut lock = state.0.lock().map_err(|_| "Failed to lock syslog state")?;
+        *lock = Some(SyslogRunner { stop, handle });
+    }
+
+    // mDNS — best effort: сокет уже слушает, ошибка advertisement'а не должна ронять листенер.
+    if let Err(e) = advertise_syslog_service(&mdns) {
+        let _ = app.emit("syslog-status", format!("error: mDNS: {}", e));
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn stop_syslog_listener(state: State<'_, SyslogState>) -> Result<(), String> {
+    let old = state.0.lock().map_err(|_| "Failed to lock syslog state")?.take();
+    if let Some(runner) = old {
+        runner.stop.store(true, Ordering::SeqCst);
+        let _ = runner.handle.join();
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_onewire_syslog() {
+        let line = r#"<14>umni-4803a0 onewire: {"timestamp":1795358803854,"capability":"onewire","serial":"6000000054760328","value":22.9375}"#;
+        let (hostname, tag, data) = parse_syslog_packet(line).expect("packet must parse");
+        assert_eq!(hostname, "umni-4803a0");
+        assert_eq!(tag, "onewire");
+        assert_eq!(data["capability"], "onewire");
+        assert_eq!(data["value"], 22.9375);
+    }
+
+    #[test]
+    fn ignores_non_json_payload() {
+        assert!(parse_syslog_packet("<14>host tag: not a json").is_none());
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .manage(SseState(Mutex::new(None)))
+        .manage(SyslogState(Mutex::new(None)))
+        .manage(MdnsState {
+            daemon: Mutex::new(None),
+            advertised: AtomicBool::new(false),
+        })
         .plugin(tauri_plugin_store::Builder::new().build())
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -385,7 +613,9 @@ pub fn run() {
             secure_request,
             upload_firmware,
             start_sse_stream,
-            stop_sse_stream
+            stop_sse_stream,
+            start_syslog_listener,
+            stop_syslog_listener
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

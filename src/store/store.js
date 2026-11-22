@@ -5,6 +5,7 @@ import state from './state.js'
 import mutations from './mutations.js'
 import getters from './getters.js'
 import sseModule from "@/store/modules/sse.js";
+import syslogModule from "@/store/modules/syslog.js";
 
 const store = createStore({
   actions,
@@ -13,6 +14,7 @@ const store = createStore({
   state,
   modules: {
     sse:sseModule,
+    syslog:syslogModule,
   }
 })
 
