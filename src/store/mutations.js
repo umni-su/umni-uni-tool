@@ -367,4 +367,22 @@ export default {
   resetPairCode(state){
     state.pairCode = null
   },
+  // Pairs management
+  setPairs(state, pairs){
+    state.pairs = pairs
+  },
+  addPair(state, pair){
+    const index = state.pairs.findIndex(p => p.id === pair.id)
+    if(index === -1){
+      state.pairs.push(pair)
+    } else {
+      state.pairs[index] = pair
+    }
+  },
+  deletePair(state, pair){
+    const index = state.pairs.findIndex(pair.id)
+    if(index > -1){
+      state.pairs.splice(index, 1)
+    }
+  }
 }

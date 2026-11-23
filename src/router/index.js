@@ -9,6 +9,7 @@ import RfPanel from "@/components/router/panels/RfPanel.vue";
 import AnalogSensorsPanel from "@/components/router/panels/AnalogSensorsPanel.vue";
 import DevicesPage from "@/components/router/DevicesPage.vue";
 import AutomationsPage from "@/components/router/AutomationsPage.vue";
+import TrustDevicesPage from "@/components/router/TrustDevicesPage.vue";
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -52,6 +53,11 @@ const router = createRouter({
       path: '/devices',
       component: DevicesPage,
       name: 'devices'
+    },
+    {
+      path: '/trust',
+      component: TrustDevicesPage,
+      name: 'trust'
     },
     {
       path: '/automations',

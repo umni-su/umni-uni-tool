@@ -32,12 +32,12 @@ export default {
     },
     color(){
       const temp = parseFloat(this.temp)
-      if (temp < 0){
+      if (temp <= 0){
         return 'blue'
       }
       else if (temp > 0 && temp <= 17){
         return 'secondary'
-      } else if (temp <= 18 && temp <= 25){
+      } else if (temp <= 18 && temp >= 25){
         return 'green'
       } else {
         return 'red'
@@ -73,6 +73,7 @@ export default {
   <VCard
     hover
     variant="text"
+    :disabled="!ntc.active"
     :title="ntc.label"
     :subtitle="`#ntc${index}`"
     @click="editNtc(ntc)"

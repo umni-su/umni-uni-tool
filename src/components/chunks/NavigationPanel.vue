@@ -79,6 +79,11 @@ export default {
         :title="$t('My devices')"
         :to="{name: 'devices'}"
       />
+      <VListItem
+        prepend-icon="mdi-handshake"
+        :title="$t('Trust devices')"
+        :to="{name: 'trust'}"
+      />
       <VListSubheader>
         {{ $t('Advanced') }}
       </VListSubheader>

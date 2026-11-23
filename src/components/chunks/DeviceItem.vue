@@ -78,6 +78,14 @@ export default {
         this.$store.commit('success', this.$t('Success'))
         await this.$store.dispatch('getSystemInfo')
       }
+    },
+    async locateDevice(){
+      const res = await this.$store.dispatch('beep', { ip: this.device.ip, count:10, on_ms:70, off_ms:700 })
+      if (res?.success){
+        this.$store.commit('success',this.$t('Success'))
+      } else if (res === null) {
+        this.$store.commit('error', this.$t('Error'))
+      }
     }
   }
 }
@@ -96,6 +104,16 @@ export default {
       </DebugCard>
     </template>
     <template #append>
+      <VBtn
+        icon="mdi-map-marker"
+        class="mr-2"
+        density="comfortable"
+        variant="tonal"
+        size="small"
+        rounded="pill"
+        color="green"
+        @click="locateDevice"
+      />
       <VChip
         v-if="device.active"
         color="secondary"
@@ -127,6 +145,11 @@ export default {
         </template>
         <VList slim>
           <VListSubheader :title="device.name.toUpperCase()" />
+          <VListItem
+            prepend-icon="mdi-map-marker"
+            :title="$t('Locate')"
+            @click="locateDevice"
+          />
           <VListItem
             prepend-icon="mdi-pencil"
             :title="$t('Edit')"

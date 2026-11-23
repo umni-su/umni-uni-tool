@@ -164,17 +164,24 @@ export default {
           :label="$t('Name')"
           class="mb-4"
         />
+        <div class="mt-4 text-body-medium opacity-70">
+          {{ $t('Calibration') }}
+        </div>
         <VSlider
           v-model="sensor.calibration"
           color="primary"
-          class="mb-4"
-          :label="$t('Calibration')"
+          class="mb-4 mx-n2"
           :min="-10"
           :max="10"
           :step="0.1"
         >
           <template #append>
-            {{ sensor.calibration }}
+            <VBtn
+              variant="text"
+              readonly
+              width="70"
+              :text="sensor.calibration"
+            />
           </template>
         </VSlider>
         <VSwitch

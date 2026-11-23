@@ -47,9 +47,16 @@ async function authFields(url) {
  * @param body
  * @param commit
  * @param headers
+ * @param silent Not raise connection error
  * @returns {Promise<unknown>}
  */
-async function secureApiRequest(method, url, body = null, commit = null, headers = undefined) {
+async function secureApiRequest(
+    method,
+    url,
+    body = null,
+    commit = null,
+    headers = undefined,
+    silent= false) {
   if(commit){
     commit('setLoading', true)
     commit('deviceRequestErrorOff')
@@ -83,13 +90,16 @@ async function secureApiRequest(method, url, body = null, commit = null, headers
     if(error?.status === 401) {
       throw error
     }
+
     const customError = new Error(error)
     customError.code = 500
     customError.message = error.message
     console.error(`Secure Request Error [${method}]:`, error)
     if(commit){
-      commit('setAppError', customError)
-      commit('deviceRequestErrorOn')
+      if(! silent){
+        commit('setAppError', customError)
+        commit('deviceRequestErrorOn')
+      }
     }
     throw customError
   } finally {
@@ -475,7 +485,32 @@ export default {
   },
 
   /** POST /api/beep **/
-  async beep({ commit, state }, { count, on_ms, off_ms }) {
+  async beep({ commit, state }, { ip, count, on_ms, off_ms }) {
+    if (state.loading) return false
+    commit('setLoading', true)
+
+    try {
+      const data = await secureApiRequest(
+        'POST',
+        `http://${ip}${API}beep`,
+        { count, on_ms, off_ms },
+        commit,
+        undefined,
+        true
+      )
+
+      if (data?.success) {
+        return data
+      }
+      return null
+    } catch (error) {
+      commit('setLoading', false)
+      console.error('beep error:', error)
+      return null
+    }
+  },
+
+  async beepCurrent({ commit, state }, { count, on_ms, off_ms }) {
     if (state.loading) return false
     commit('setLoading', true)
 
@@ -621,18 +656,47 @@ export default {
     }
     return null
   },
-  async trustPairConsume({commit}, {device, code}){
+  async trustPairsGet({commit,state}){
     const res = await secureApiRequest(
-      'POST',
-      `http://${device.ip}${API}trust/pair/consume`,
-      {
-        pair: code
-      },
-      commit
+      'GET',
+      `http://${state.activeDevice.ip}${API}trust/pairs`,
+      null,
+      commit,
+      undefined,
+      true
     )
     if(res?.success) {
+      commit('setPairs', res.data)
       return res
     }
     return null
   },
+
+  /**
+   * Set permissions on target device
+   * @param commit
+   * @param state
+   * @param id
+   * @param device
+   * @param permissions
+   * @returns {Promise<*>}
+   */
+  async setPairPermissions({commit,state}, {device, permissions}){
+    const res = await secureApiRequest(
+      'PUT',
+      `http://${state.activeDevice.ip}${API}trust/peer`,
+      {
+        id: device.name,
+        name: device.name,
+        permissions
+      },
+      commit
+    )
+    if(res?.success) {
+      commit('addPair',res.data)
+      return res
+    }
+    return null
+  },
+
 }

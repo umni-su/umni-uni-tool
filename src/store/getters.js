@@ -266,6 +266,9 @@ export default {
   getPairCode(state){
     return state.pairCode
   },
+  getPairs(state){
+    return state.pairs
+  },
   getBottomNav(state){
     return state.bottomNav
   }

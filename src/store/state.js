@@ -11,6 +11,7 @@ export default {
   loading: false,
   debug: false,
   devices:[],
+  pairs:[],
   sidebarOpen:localStorage.getItem('sidebarOpen') !== null ? localStorage.getItem('sidebarOpen') : false,
   sidebarRail:localStorage.getItem('sidebarRail') !== null ? localStorage.getItem('sidebarRail') : true,
   scanMode: false,

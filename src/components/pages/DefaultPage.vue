@@ -171,15 +171,16 @@ export default {
         <VIcon
           v-if="!emptyToken"
           v-tooltip="$t('The device is protected by a token')"
-          class="opacity-70"
+          readonly
+          class="mr-2 opacity-70"
           icon="mdi-shield-check"
         />
         <ThemeSwitcher
+          variant="plain"
           class="mx-2"
           density="comfortable"
         />
         <DebugSwitcher
-          class="mx-2"
           density="comfortable"
         />
       </template>
