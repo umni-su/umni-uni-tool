@@ -19,7 +19,7 @@ export default {
     },
     filteredCaps(){
       return this.caps?.filter(cap=>{
-        return ['wifi','ethernet','webhooks','outputs','inputs','webserver'].indexOf(cap) === -1
+        return ['wifi','ethernet','webhooks','webserver','buzzer'].indexOf(cap) === -1
       })
     },
   },
@@ -50,7 +50,7 @@ export default {
 
 <template>
   <VContainer
-    v-if="filteredCaps.length>0"
+    v-if="filteredCaps?.length>0"
     fluid
   >
     <VRow>

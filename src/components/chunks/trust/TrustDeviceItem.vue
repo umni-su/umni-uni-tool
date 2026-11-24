@@ -108,6 +108,7 @@ export default {
       :subtitle="toDevice.ip"
       :title="$t('Give access to {name}',{name:toDevice.title ?? toDevice.name})"
     >
+      {{ device }}
       <VAlert
         icon="mdi-lightbulb"
         icon-size="20"
