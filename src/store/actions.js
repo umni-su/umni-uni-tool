@@ -673,6 +673,42 @@ export default {
   },
 
   /**
+   * get trusted device's pairs by ip
+   * @param commit
+   * @param ip
+   * @returns {Promise<*|null>}
+   */
+  async trustPairsGetByIp({ commit }, ip) {
+    const res = await secureApiRequest(
+      'GET',
+      `http://${ip}${API}trust/pairs`,
+      null,
+      null,          // ← не трогаем authenticated активного устройства
+      undefined,
+      true
+    )
+    return res?.success ? res.data : null
+  },
+
+  /**
+   * Get peer from device local store
+   * @param commit
+   * @param peerId
+   * @returns {Promise<*|null>}
+   */
+  async trustPairsGetByPeerId({ commit }, peerId) {
+    const devices = await storage.loadSavedDevices()
+    const target = devices.find(d =>
+      d.hostname === peerId ||
+      d.hostname === `${peerId}.local` ||
+      d.id === peerId
+    )
+    if (!target) return null
+
+    return await this.dispatch('trustPairsGetByIp', target.ip)
+  },
+
+  /**
    * Set permissions on target device
    * @param commit
    * @param state

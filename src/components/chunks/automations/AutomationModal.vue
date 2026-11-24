@@ -2,10 +2,12 @@
 import ModalDialog from "@/components/chunks/ModalDialog.vue";
 import ThenElseField from "@/components/chunks/automations/ThenElseField.vue";
 import DebugCard from "@/components/chunks/DebugCard.vue";
+import IfField from "@/components/chunks/automations/IfField.vue";
 
 export default {
   name: "AutomationModal",
   components: {
+    IfField,
     DebugCard,
     ThenElseField,
     ModalDialog
@@ -16,7 +18,7 @@ export default {
       required:true
     }
   },
-emits: ['update:model-value'],
+  emits: ['update:model-value'],
   data(){
     return {
       useHysto: false,
@@ -28,11 +30,17 @@ emits: ['update:model-value'],
       },
       baseAutomation: {
         if: {
-          capability: null,
-          subtype: null,
-          op: null,
-          value: null,
-          hysteresis:0,
+          type: "any",
+          rules:[
+            {
+              capability: null,
+              subtype: null,
+              op: null,
+              value: null,
+              hysteresis:0,
+              peer: null,
+            }
+          ]
         },
         then: [],
         else: []
@@ -63,6 +71,9 @@ emits: ['update:model-value'],
     }
   },
   computed:{
+    pairs(){
+      return this.$store.getters['getPairs']
+    },
     whenFailed(){
       return Object.values(this.automation.if).indexOf(null) > -1
     },
@@ -109,7 +120,10 @@ emits: ['update:model-value'],
       }
     }
   },
-  created(){
+  async created(){
+    if(this.pairs.length === 0){
+      await this.$store.dispatch('trustPairsGet')
+    }
     this.baseAutomation.then.push(this.baseAction)
     this.automation = this.baseAutomation
     if(!this.automation.then){
@@ -169,119 +183,94 @@ emits: ['update:model-value'],
 </script>
 
 <template>
-  <ModalDialog v-model="open">
-    <div class="text-headline-small text-secondary font-weight-bold">
-      {{ $t('When') }}
-    </div>
-    <VSelect
-      v-model="automation.if.capability"
-      class="mt-4"
-      :label="$t('Capability')"
-      :items="capabilities"
-    />
-    <VTextField
-      v-model="automation.if.subtype"
-      class="mt-4"
-      clearable
-      :label="$t('Identifier or trigger')"
-    />
-    <VSelect
-      v-model="automation.if.op"
-      :label="$t('Comparison')"
-      class="mt-4"
-      :items="comparisons"
-    />
-    <VTextField
-      v-model.number="automation.if.value"
-      class="mt-4"
-      :label="$t('Value')"
-    />
-    <VSwitch
-      v-if="automation.if.hysteresis !== null || useHysto"
-      v-model="useHysto"
-      :true-value="true"
-      :false-value="false"
-      :label="$t('Use hysteresis')"
-      color="primary"
-    />
-    <div class="mt-4 text-body-medium opacity-70">
-      {{ $t('Hysteresis') }}
-    </div>
-    <VSlider
-      v-if="useHysto"
-      v-model.number="automation.if.hysteresis"
-      thumb-label
-      :min="-10"
-      :max="10"
-      :step="0.1"
-      color="primary"
-      class="mx-n2"
-    >
-      <template #append>
-        <VSheet
-          width="60"
-          class="text-right"
-        >
-          {{ automation.if.hysteresis }}
-        </VSheet>
-      </template>
-    </VSlider>
-    <VDivider class="my-4" />
-    <div class="text-headline-small text-secondary font-weight-bold d-flex justify-space-between">
-      {{ $t('Then') }}
-      <VBtn
-        density="comfortable"
-        icon="mdi-plus"
-        rounded="pill"
-        variant="elevated"
-        @click="addThen"
-      />
-    </div>
-
-    <ThenElseField
-      v-for="(condition, i) in thenConditions"
-      :key="i"
-      class="my-4"
-      :model-value="condition"
-    >
-      <template #append>
+  <ModalDialog
+    v-model="open"
+    :title="$t('Automation')"
+  >
+    <VSheet class="text-center">
+      <VBtnToggle
+        v-model="automation.if.type"
+        class="mb-4"
+        variant="tonal"
+        divided
+      >
         <VBtn
-          icon="mdi-trash-can"
-          density="comfortable"
-          color="secondary"
-          variant="plain"
-          @click="removeThen(condition,i)"
+          rounded="default"
+          :text="$t('Or')"
+          value="any"
+          prepend-icon="mdi-gate-or"
         />
-      </template>
-    </ThenElseField>
-
-    <VDivider class="my-4" />
-    <div class="text-headline-small text-secondary font-weight-bold mt-4 d-flex justify-space-between">
-      {{ $t('Else') }}
-      <VBtn
-        density="comfortable"
-        icon="mdi-plus"
-        rounded="pill"
-        variant="elevated"
-        @click="addElse"
-      />
-    </div>
-    <ThenElseField
-      v-for="(condition, i) in elseConditions"
-      :key="i"
-      class="my-4"
-      :model-value="condition"
-    >
-      <template #append>
         <VBtn
-          icon="mdi-trash-can"
-          density="comfortable"
-          color="secondary"
-          variant="plain"
-          @click="removeElse(condition,i)"
+          rounded="default"
+          value="all"
+          :text="$t('And')"
+          prepend-icon="mdi-gate-and"
         />
-      </template>
-    </ThenElseField>
+      </VBtnToggle>
+    </VSheet>
+    <VSheet v-if="automation.if.type">
+      <IfField
+        v-for="(rule,i) in automation.if.rules"
+        :key="rule"
+        v-model="automation.if.rules[i]"
+      />
+      <VDivider class="my-4" />
+      <div class="text-headline-small text-secondary font-weight-bold d-flex justify-space-between">
+        {{ $t('Then') }}
+        <VBtn
+          density="comfortable"
+          icon="mdi-plus"
+          rounded="pill"
+          variant="elevated"
+          @click="addThen"
+        />
+      </div>
+
+      <ThenElseField
+        v-for="(condition, i) in thenConditions"
+        :key="i"
+        class="my-4"
+        :model-value="condition"
+      >
+        <template #append>
+          <VBtn
+            icon="mdi-trash-can"
+            density="comfortable"
+            color="secondary"
+            variant="plain"
+            @click="removeThen(condition,i)"
+          />
+        </template>
+      </ThenElseField>
+
+      <VDivider class="my-4" />
+      <div class="text-headline-small text-secondary font-weight-bold mt-4 d-flex justify-space-between">
+        {{ $t('Else') }}
+        <VBtn
+          density="comfortable"
+          icon="mdi-plus"
+          rounded="pill"
+          variant="elevated"
+          @click="addElse"
+        />
+      </div>
+      <ThenElseField
+        v-for="(condition, i) in elseConditions"
+        :key="i"
+        class="my-4"
+        :model-value="condition"
+      >
+        <template #append>
+          <VBtn
+            icon="mdi-trash-can"
+            density="comfortable"
+            color="secondary"
+            variant="plain"
+            @click="removeElse(condition,i)"
+          />
+        </template>
+      </ThenElseField>
+    </VSheet>
     <template #actions>
       <VBtn
         :disabled="disabled"
