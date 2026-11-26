@@ -1,9 +1,9 @@
 <script>
-import formatBytes from "@/helpers/formatBytes.js";
-import ConfirmationDialog from "@/components/chunks/ConfirmationDialog.vue";
+import formatBytes from '@/helpers/formatBytes.js';
+import ConfirmationDialog from '@/components/chunks/ConfirmationDialog.vue';
 
 export default {
-  name: "MaintenanceCard",
+  name: 'MaintenanceCard',
   components: {ConfirmationDialog},
   data(){
     return {
@@ -22,7 +22,7 @@ export default {
       return formatBytes(this.file?.size)
     },
     canUpload(){
-      return this.size?.val < 1.9 && this.size?.sizes === 'Mb' && this.file?.name?.startsWith("umni-")
+      return this.size?.val < 1.9 && this.size?.sizes === 'Mb' && this.file?.name?.startsWith('umni-')
     }
   },
   watch:{

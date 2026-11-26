@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "IpTypeSelect",
+  name: 'IpTypeSelect',
   data(){
     return {
       items: [

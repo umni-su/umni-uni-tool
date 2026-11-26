@@ -12,7 +12,6 @@ export default [
     ignores: ['**/dist/**', '**/dist-ssr/**', '**/coverage/**'],
   },
 
-
   js.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
 
@@ -53,4 +52,29 @@ export default [
     }
   },
 
+  {
+    name: 'app/rules',
+    rules: {
+      // Отступы в 2 пробела для JS
+      indent: ['error', 2, { SwitchCase: 1 }],
+      // Одинарные кавычки в JS
+      quotes: ['error', 'single', { avoidEscape: true, allowTemplateLiterals: true }],
+      // Отступы внутри <template> во Vue
+      'vue/html-indent': ['error', 2, {
+        attribute: 1,
+        baseIndent: 1,
+        closeBracket: 0,
+        alignAttributesVertically: true,
+        ignores: []
+      }],
+      // Одинарные кавычки в <script> внутри .vue (наследует правило quotes, но фиксируем явно)
+      'vue/script-indent': ['error', 2, {
+        baseIndent: 0,
+        switchCase: 1,
+        ignores: []
+      }],
+      // Одинарные кавычки в атрибутах шаблона Vue
+      'vue/html-quotes': ['error', 'double', { avoidEscape: true }],
+    }
+  },
 ]

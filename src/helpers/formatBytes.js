@@ -7,7 +7,7 @@ export default function (bytes, decimals = 2) {
 
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return {
-      val: parseFloat((bytes / Math.pow(k, i)).toFixed(dm)),
-      sizes: sizes[i]
+    val: parseFloat((bytes / Math.pow(k, i)).toFixed(dm)),
+    sizes: sizes[i]
   }
 }

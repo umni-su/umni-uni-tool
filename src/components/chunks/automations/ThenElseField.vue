@@ -1,13 +1,13 @@
 <script>
 export default {
-  name: "ThenElseField",
+  name: 'ThenElseField',
   props:{
     modelValue:{
       type:Object,
       default: null
     }
   },
-emits: ['update:model-value'],
+  emits: ['update:model-value'],
   data(){
     return {
       actions:[

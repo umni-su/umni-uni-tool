@@ -1,9 +1,9 @@
 <script>
-import DeviceItem from "@/components/chunks/DeviceItem.vue";
-import {invoke} from "@tauri-apps/api/core";
+import DeviceItem from '@/components/chunks/DeviceItem.vue';
+import {invoke} from '@tauri-apps/api/core';
 
 export default {
-  name: "DevicesPage",
+  name: 'DevicesPage',
   components: {
     DeviceItem
   },
@@ -30,7 +30,7 @@ export default {
       try {
         await invoke('start_mdns_discovery');
       } catch (err) {
-        console.error("Ошибка mDNS:", err);
+        console.error('Ошибка mDNS:', err);
       }
     },
   }

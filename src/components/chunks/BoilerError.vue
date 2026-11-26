@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "BoilerErrorFlags",
+  name: 'BoilerErrorFlags',
   props: {
     flags: {
       type: Object,

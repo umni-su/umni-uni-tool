@@ -16,55 +16,55 @@ export const ESP_RST_PWR_GLITCH = 14 //!< Reset due to power glitch detected
 export const ESP_RST_CPU_LOCKUP = 15 //!< Reset due to CPU lock up
 
 export function resetErrorCodeToString(reason) {
-    switch (reason) {
-        case ESP_RST_UNKNOWN:
-            return 'Unknown'
+  switch (reason) {
+    case ESP_RST_UNKNOWN:
+      return 'Unknown'
 
-        case ESP_RST_POWERON:
-            return 'Power on'
+    case ESP_RST_POWERON:
+      return 'Power on'
 
-        case ESP_RST_EXT:
-            return 'External trigger'
+    case ESP_RST_EXT:
+      return 'External trigger'
 
-        case ESP_RST_SW:
-            return 'Software reset'
+    case ESP_RST_SW:
+      return 'Software reset'
 
-        case ESP_RST_PANIC:
-            return 'Exception'
+    case ESP_RST_PANIC:
+      return 'Exception'
 
-        case ESP_RST_INT_WDT:
-            return 'Interrupt WDT'
+    case ESP_RST_INT_WDT:
+      return 'Interrupt WDT'
 
-        case ESP_RST_TASK_WDT:
-            return 'Task WDT'
+    case ESP_RST_TASK_WDT:
+      return 'Task WDT'
 
-        case ESP_RST_WDT:
-            return 'Other WDT'
+    case ESP_RST_WDT:
+      return 'Other WDT'
 
-        case ESP_RST_DEEPSLEEP:
-            return 'Deep sleep'
+    case ESP_RST_DEEPSLEEP:
+      return 'Deep sleep'
 
-        case ESP_RST_BROWNOUT:
-            return 'Brownout'
+    case ESP_RST_BROWNOUT:
+      return 'Brownout'
 
-        case ESP_RST_SDIO:
-            return 'Reset SDIO'
+    case ESP_RST_SDIO:
+      return 'Reset SDIO'
 
-        case ESP_RST_USB:
-            return 'USB peripheral'
+    case ESP_RST_USB:
+      return 'USB peripheral'
 
-        case ESP_RST_JTAG:
-            return 'JTAG reset'
+    case ESP_RST_JTAG:
+      return 'JTAG reset'
 
-        case ESP_RST_EFUSE:
-            return 'Efuse error'
+    case ESP_RST_EFUSE:
+      return 'Efuse error'
 
-        case ESP_RST_PWR_GLITCH:
-            return 'Power glitch'
+    case ESP_RST_PWR_GLITCH:
+      return 'Power glitch'
 
-        case ESP_RST_CPU_LOCKUP:
-            return 'CPU lockup'
+    case ESP_RST_CPU_LOCKUP:
+      return 'CPU lockup'
 
 
-    }
+  }
 }

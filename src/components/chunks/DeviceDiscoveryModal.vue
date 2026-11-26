@@ -1,9 +1,9 @@
 <script>
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
-import {invoke} from "@tauri-apps/api/core";
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
+import {invoke} from '@tauri-apps/api/core';
 
 export default {
-  name: "DeviceDiscoveryModal" ,
+  name: 'DeviceDiscoveryModal' ,
   components: {ModalDialog},
   data(){
     return {
@@ -32,7 +32,7 @@ export default {
         console.log('Start mdns discovery')
         await invoke('start_mdns_discovery');
       } catch (err) {
-        console.error("Ошибка mDNS:", err);
+        console.error('Ошибка mDNS:', err);
       }
     },
   },

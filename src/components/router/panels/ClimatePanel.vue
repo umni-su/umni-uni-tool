@@ -1,13 +1,12 @@
 <script>
-import BoilerErrorFlags from "@/components/chunks/BoilerError.vue";
-import DebugCard from "@/components/chunks/DebugCard.vue";
-import FeatureCard from "@/components/chunks/FeatureCard.vue";
+import DebugCard from '@/components/chunks/DebugCard.vue';
+import FeatureCard from '@/components/chunks/FeatureCard.vue';
 
-import debounce from "@/helpers/debounce.js";
+import debounce from '@/helpers/debounce.js';
 
 export default {
-  name: "ClimatePanel",
-  components: {FeatureCard, DebugCard, BoilerErrorFlags},
+  name: 'ClimatePanel',
+  components: {FeatureCard, DebugCard},
   data() {
     return {
       dbFn: null,
@@ -189,13 +188,10 @@ export default {
         this.firstRun = false
         return false
       }
-      const res = await this.$store.dispatch('saveSetting', {
+      await this.$store.dispatch('saveSetting', {
         setting: 'opentherm',
         values: this.values,
       })
-      if(res){
-
-      }
     }
   }
 }

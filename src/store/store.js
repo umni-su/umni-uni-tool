@@ -1,11 +1,11 @@
 import {createStore} from 'vuex'
-import axios from "axios";
+import axios from 'axios';
 import actions from './actions.js'
 import state from './state.js'
 import mutations from './mutations.js'
 import getters from './getters.js'
-import sseModule from "@/store/modules/sse.js";
-import syslogModule from "@/store/modules/syslog.js";
+import sseModule from '@/store/modules/sse.js';
+import syslogModule from '@/store/modules/syslog.js';
 
 const store = createStore({
   actions,

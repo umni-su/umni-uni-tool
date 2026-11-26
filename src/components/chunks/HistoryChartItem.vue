@@ -1,14 +1,14 @@
 <script>
 export default {
-  name: "HistoryChartItem",
+  name: 'HistoryChartItem',
   props:{
     icon: {
       type: String,
-      default: "mdi-thermometer",
+      default: 'mdi-thermometer',
     },
     color:{
       type:String,
-      default:"secondary"
+      default:'secondary'
     },
     history:{
       type:Object,

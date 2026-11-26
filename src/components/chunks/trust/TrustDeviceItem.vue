@@ -1,10 +1,10 @@
 <script>
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
-import CapabilitiesCheckBoxes from "@/components/chunks/trust/CapabilitiesCheckBoxes.vue";
-import {storage} from "@/store/devices/device_store.js";
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
+import CapabilitiesCheckBoxes from '@/components/chunks/trust/CapabilitiesCheckBoxes.vue';
+import {storage} from '@/store/devices/device_store.js';
 
 export default {
-  name: "TrustDeviceItem",
+  name: 'TrustDeviceItem',
   components: {CapabilitiesCheckBoxes, ModalDialog},
   props:{
     device:{

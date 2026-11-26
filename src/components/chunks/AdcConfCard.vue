@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "AdcConfCard",
+  name: 'AdcConfCard',
   props: {
     adc:{
       type:Object,

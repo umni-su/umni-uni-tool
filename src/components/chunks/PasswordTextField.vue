@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "PasswordTextField",
+  name: 'PasswordTextField',
   data(){
     return {
       hidden: true

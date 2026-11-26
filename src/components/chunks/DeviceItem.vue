@@ -1,12 +1,12 @@
 <script>
-import DebugCard from "@/components/chunks/DebugCard.vue";
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
-import {storage} from "@/store/devices/device_store.js";
-import ConfirmationDialog from "@/components/chunks/ConfirmationDialog.vue";
-import PasswordTextField from "@/components/chunks/PasswordTextField.vue";
+import DebugCard from '@/components/chunks/DebugCard.vue';
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
+import {storage} from '@/store/devices/device_store.js';
+import ConfirmationDialog from '@/components/chunks/ConfirmationDialog.vue';
+import PasswordTextField from '@/components/chunks/PasswordTextField.vue';
 
 export default {
-  name: "DeviceItem",
+  name: 'DeviceItem',
   components: {PasswordTextField, ConfirmationDialog, ModalDialog, DebugCard},
   props:{
     device:{

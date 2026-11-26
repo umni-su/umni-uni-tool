@@ -1,12 +1,10 @@
 <script>
-import {storage as deviceStorage} from "@/store/devices/device_store.js";
-
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
 
 const ipv4Basic = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 
 export default {
-  name: "AddDeviceModal",
+  name: 'AddDeviceModal',
   components: {ModalDialog},
   data(){
     return {
@@ -95,7 +93,7 @@ export default {
         this.response = await this.$store.dispatch('checkDevice', this.device.ip)
       } catch {
         this.error =true
-          this.response = null
+        this.response = null
       } finally {
         this.load = false
       }

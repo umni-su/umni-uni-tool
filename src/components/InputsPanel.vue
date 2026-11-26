@@ -1,9 +1,9 @@
 <script>
-import OutputPort from "@/components/chunks/OutputPort.vue";
-import DebugCard from "@/components/chunks/DebugCard.vue";
+import OutputPort from '@/components/chunks/OutputPort.vue';
+import DebugCard from '@/components/chunks/DebugCard.vue';
 
 export default {
-  name: "InputsPanel",
+  name: 'InputsPanel',
   components: {DebugCard, OutputPort},
   computed: {
     inputs(){
@@ -20,7 +20,7 @@ export default {
         if(v.data.capability === 'inputs'){
           try {
             const index = parseInt(v.data.identifier.replace('inp',''));
-            const value = typeof v.data.value === "boolean" ? v.data.value : v.data.value === 1;
+            const value = typeof v.data.value === 'boolean' ? v.data.value : v.data.value === 1;
             this.$store.commit('updateInputState', {index, state: value});
           } catch(err){
             console.log(err)

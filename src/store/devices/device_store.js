@@ -54,7 +54,7 @@ export const storage = {
       name = `${name}.local`
     }
     const all = await deviceStore.entries();
-    const activeEntry = all.find(([id, data]) => id === name);
+    const activeEntry = all.find(([id, ]) => id === name);
     console.log(name,all)
     return activeEntry ? { hostname: activeEntry[0], ...activeEntry[1] } : null;
   },
@@ -62,7 +62,7 @@ export const storage = {
   // 4. Получить активное устройство
   async getActiveDevice() {
     const all = await deviceStore.entries();
-    const activeEntry = all.find(([id, data]) => data.active === true);
+    const activeEntry = all.find(([, data]) => data.active === true);
     return activeEntry ? { hostname: activeEntry[0], ...activeEntry[1] } : null;
   },
 

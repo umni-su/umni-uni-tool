@@ -1,11 +1,11 @@
 <script>
-import DeviceInformationWidget from "@/components/chunks/widgets/DeviceInformationWidget.vue";
-import NetworkInfoWidget from "@/components/chunks/widgets/NetworkInfoWidget.vue";
-import SystemInfoWidget from "@/components/chunks/widgets/SystemInfoWidget.vue";
-import UsefulWidget from "@/components/chunks/widgets/UsefulWidget.vue";
+import DeviceInformationWidget from '@/components/chunks/widgets/DeviceInformationWidget.vue';
+import NetworkInfoWidget from '@/components/chunks/widgets/NetworkInfoWidget.vue';
+import SystemInfoWidget from '@/components/chunks/widgets/SystemInfoWidget.vue';
+import UsefulWidget from '@/components/chunks/widgets/UsefulWidget.vue';
 
 export default {
-  name: "HomePanel",
+  name: 'HomePanel',
   components: {UsefulWidget, SystemInfoWidget, NetworkInfoWidget, DeviceInformationWidget},
   data() {
     return {

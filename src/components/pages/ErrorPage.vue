@@ -1,8 +1,8 @@
 <script>
-import UmniLogo from "@/components/chunks/UmniLogo.vue";
+import UmniLogo from '@/components/chunks/UmniLogo.vue';
 
 export default {
-  name: "ErrorPage",
+  name: 'ErrorPage',
   components: {UmniLogo},
   computed: {
     devices() {

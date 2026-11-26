@@ -1,6 +1,6 @@
-import {storage} from "@/store/devices/device_store.js";
-import {invoke} from "@tauri-apps/api/core";
-import {listen} from "@tauri-apps/api/event";
+import {storage} from '@/store/devices/device_store.js';
+import {invoke} from '@tauri-apps/api/core';
+import {listen} from '@tauri-apps/api/event';
 
 const sseModule = {
   state: {

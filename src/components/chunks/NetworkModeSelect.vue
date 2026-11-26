@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "NetworkModeSelect",
+  name: 'NetworkModeSelect',
   data(){
     return {
       items: [

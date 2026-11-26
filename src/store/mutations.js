@@ -1,4 +1,4 @@
-import {storage, storage as deviceStorage} from "@/store/devices/device_store.js";
+import {storage, storage as deviceStorage} from '@/store/devices/device_store.js';
 export default {
   info(state, text) {
     const notification = {

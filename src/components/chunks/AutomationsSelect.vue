@@ -1,9 +1,9 @@
 <script>
-import {createErrorNotification} from "@/helpers/notificationHelper.js";
-import AutomationMatrix from "@/components/chunks/AutomationMatrix.vue";
+import {createErrorNotification} from '@/helpers/notificationHelper.js';
+import AutomationMatrix from '@/components/chunks/AutomationMatrix.vue';
 
 export default {
-  name: "AutomationsSelect",
+  name: 'AutomationsSelect',
   components: {AutomationMatrix},
   props: {
     modelValue: {

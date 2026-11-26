@@ -9,10 +9,10 @@ import * as directives from 'vuetify/directives'
 import {createApp} from 'vue'
 import App from './App.vue'
 import router from './router'
-import store from "@/store/store.js";
+import store from '@/store/store.js';
 
 // main.js
-import moment from "moment";
+import moment from 'moment';
 import 'moment/dist/locale/ru';
 
 const light = {

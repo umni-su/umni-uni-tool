@@ -2,13 +2,13 @@
 import {isPermissionGranted, requestPermission} from '@tauri-apps/plugin-notification';
 import {listen} from '@tauri-apps/api/event';
 
-import LoginPage from "@/components/pages/LoginPage.vue";
-import DefaultPage from "@/components/pages/DefaultPage.vue";
-import AppNotifications from "@/components/chunks/AppNotifications.vue";
-import {storage as deviceStorage} from "@/store/devices/device_store.js";
-import AddDeviceModal from "@/components/AddDeviceModal.vue";
-import DeviceDiscoveryModal from "@/components/chunks/DeviceDiscoveryModal.vue";
-import ErrorPage from "@/components/pages/ErrorPage.vue";
+import LoginPage from '@/components/pages/LoginPage.vue';
+import DefaultPage from '@/components/pages/DefaultPage.vue';
+import AppNotifications from '@/components/chunks/AppNotifications.vue';
+import {storage as deviceStorage} from '@/store/devices/device_store.js';
+import AddDeviceModal from '@/components/AddDeviceModal.vue';
+import DeviceDiscoveryModal from '@/components/chunks/DeviceDiscoveryModal.vue';
+import ErrorPage from '@/components/pages/ErrorPage.vue';
 export default {
   name: 'App',
   components: {

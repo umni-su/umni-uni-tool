@@ -1,6 +1,6 @@
-import dateToStringDateTime from "@/helpers/dateToStringDateTime.js"
-import {invoke} from "@tauri-apps/api/core";
-import {storage} from "@/store/devices/device_store.js";
+import dateToStringDateTime from '@/helpers/dateToStringDateTime.js'
+import {invoke} from '@tauri-apps/api/core';
+import {storage} from '@/store/devices/device_store.js';
 
 // Базовые настройки (axios больше не нужен)
 const API = '/api/'
@@ -51,12 +51,12 @@ async function authFields(url) {
  * @returns {Promise<unknown>}
  */
 async function secureApiRequest(
-    method,
-    url,
-    body = null,
-    commit = null,
-    headers = undefined,
-    silent= false) {
+  method,
+  url,
+  body = null,
+  commit = null,
+  headers = undefined,
+  silent= false) {
   if(commit){
     commit('setLoading', true)
     commit('deviceRequestErrorOff')
@@ -674,11 +674,11 @@ export default {
 
   /**
    * get trusted device's pairs by ip
-   * @param commit
+   * @param _
    * @param ip
    * @returns {Promise<*|null>}
    */
-  async trustPairsGetByIp({ commit }, ip) {
+  async trustPairsGetByIp(_ , ip) {
     const res = await secureApiRequest(
       'GET',
       `http://${ip}${API}trust/pairs`,
@@ -692,11 +692,11 @@ export default {
 
   /**
    * Get peer from device local store
-   * @param commit
+   * @param _
    * @param peerId
    * @returns {Promise<*|null>}
    */
-  async trustPairsGetByPeerId({ commit }, peerId) {
+  async trustPairsGetByPeerId(_, peerId) {
     const devices = await storage.loadSavedDevices()
     const target = devices.find(d =>
       d.hostname === peerId ||

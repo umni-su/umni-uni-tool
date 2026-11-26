@@ -1,10 +1,10 @@
 <script>
 
-import AutomationModal from "@/components/chunks/automations/AutomationModal.vue";
-import AutomationListItem from "@/components/chunks/automations/AutomationListItem.vue";
+import AutomationModal from '@/components/chunks/automations/AutomationModal.vue';
+import AutomationListItem from '@/components/chunks/automations/AutomationListItem.vue';
 
 export default {
-  name: "AutomationsPage",
+  name: 'AutomationsPage',
   components: {AutomationListItem, AutomationModal},
   data(){
     return {
@@ -17,7 +17,7 @@ export default {
     }
   },
   async created() {
-  await this.getAutomations();
+    await this.getAutomations();
   },
   methods:{
     async getAutomations(){

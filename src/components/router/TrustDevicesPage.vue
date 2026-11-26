@@ -1,8 +1,8 @@
 <script>
-import TrustDeviceItem from "@/components/chunks/trust/TrustDeviceItem.vue";
+import TrustDeviceItem from '@/components/chunks/trust/TrustDeviceItem.vue';
 
 export default {
-  name: "TrustDevicesPage",
+  name: 'TrustDevicesPage',
   components: {TrustDeviceItem},
   computed: {
     pairs(){
@@ -14,7 +14,7 @@ export default {
   },
   methods:{
     async getTrustDevices(){
-      await this.$store.dispatch("trustPairsGet")
+      await this.$store.dispatch('trustPairsGet')
     },
 
   }

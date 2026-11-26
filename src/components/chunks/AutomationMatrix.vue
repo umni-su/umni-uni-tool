@@ -1,8 +1,8 @@
 <script>
-import {createErrorNotification} from "@/helpers/notificationHelper.js";
+import {createErrorNotification} from '@/helpers/notificationHelper.js';
 
 export default {
-  name: "AutomationMatrix",
+  name: 'AutomationMatrix',
   props: {
     modelValue: {
       type: Array,
@@ -67,7 +67,7 @@ export default {
 <template>
   <VCard
     v-for="(m, i) in matrix"
-    key="m"
+    :key="m"
     class="mb-2"
   >
     <template #text>

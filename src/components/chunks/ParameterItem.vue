@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "ParameterItem",
+  name: 'ParameterItem',
   props: {
     title: {
       type: String,

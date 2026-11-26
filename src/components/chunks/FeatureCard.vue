@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "FeatureCard",
+  name: 'FeatureCard',
   props: {
     title: {
       type: String,

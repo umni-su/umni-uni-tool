@@ -1,10 +1,10 @@
 <script>
-import RelaysPanel from "@/components/chunks/RelaysPanel.vue";
-import InputsPanel from "@/components/InputsPanel.vue";
-import OpenollectorsPanel from "@/components/chunks/OpencollectorsPanel.vue";
+import RelaysPanel from '@/components/chunks/RelaysPanel.vue';
+import InputsPanel from '@/components/InputsPanel.vue';
+import OpenollectorsPanel from '@/components/chunks/OpencollectorsPanel.vue';
 
 export default {
-  name: "InputsOutputsPanel",
+  name: 'InputsOutputsPanel',
   components: {OpenollectorsPanel, InputsPanel, RelaysPanel},
   data(){
     return {

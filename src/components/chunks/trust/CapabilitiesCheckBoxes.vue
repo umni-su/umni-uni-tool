@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "CapabilitiesCheckBoxes",
+  name: 'CapabilitiesCheckBoxes',
   props:{
     modelValue:{
       type:Array,

@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "RealTimeGraphNotification"
+  name: 'RealTimeGraphNotification'
 }
 </script>
 

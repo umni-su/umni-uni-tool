@@ -1,9 +1,9 @@
 <script>
-import DebugSwitcher from "@/components/chunks/DebugSwitcher.vue";
-import {invoke} from "@tauri-apps/api/core";
+import DebugSwitcher from '@/components/chunks/DebugSwitcher.vue';
+import {invoke} from '@tauri-apps/api/core';
 
 export default {
-  name: "NavigationPanel" ,
+  name: 'NavigationPanel' ,
   components: {DebugSwitcher},
   data(){
     return {
@@ -53,7 +53,7 @@ export default {
       try {
         await invoke('start_mdns_discovery');
       } catch (err) {
-        console.error("Ошибка mDNS:", err);
+        console.error('Ошибка mDNS:', err);
       }
     },
   },

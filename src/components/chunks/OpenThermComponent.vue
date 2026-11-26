@@ -25,7 +25,7 @@
 </template>
 
 <script>
-import DebugCard from "@/components/chunks/DebugCard.vue";
+import DebugCard from '@/components/chunks/DebugCard.vue';
 
 export default {
   name: 'OpenThermComponent',
@@ -34,7 +34,6 @@ export default {
   props: {
     openthermData: {
       type: Object,
-      required: true,
       default: () => ({
         en: true,
         ready: false,
@@ -63,9 +62,9 @@ export default {
         flow_rate_ch2: 0,
         fault_code: 0,
         boiler_config: {
-          control_type: "ON/OFF",
+          control_type: 'ON/OFF',
           dhw_present: false,
-          dhw_config: "INSTANTANEOUS",
+          dhw_config: 'INSTANTANEOUS',
           ch2_present: false,
           cooling_supported: false,
           pump_control_allowed: false,

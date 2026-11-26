@@ -1,8 +1,8 @@
 <script>
-import {invoke} from "@tauri-apps/api/core";
+import {invoke} from '@tauri-apps/api/core';
 
 export default {
-  name: "RebootPage",
+  name: 'RebootPage',
   emits: ['start-scan'],
   data: function() {
     return {
@@ -50,17 +50,17 @@ export default {
   },
   methods:{
     ping(){
-        this.handler = setInterval(async () => {
-          try {
-            await invoke('start_mdns_discovery')
-            if(this.reties <= this.maxRetries){
-              this.reties +=1
-            }
-          } catch (err) {
-            console.error("Ошибка mDNS:", err);
+      this.handler = setInterval(async () => {
+        try {
+          await invoke('start_mdns_discovery')
+          if(this.reties <= this.maxRetries){
+            this.reties +=1
           }
+        } catch (err) {
+          console.error('Ошибка mDNS:', err);
+        }
 
-        }, 5000)
+      }, 5000)
     }
   }
 }

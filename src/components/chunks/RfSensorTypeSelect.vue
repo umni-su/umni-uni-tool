@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "RfSensorTypeSelect",
+  name: 'RfSensorTypeSelect',
   props: {
     modelValue: {
       type: Number,

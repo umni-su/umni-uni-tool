@@ -1,10 +1,10 @@
 <script>
-import RfSensorState from "@/components/chunks/RfSensorState.vue";
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
-import RfSensorTypeSelect from "@/components/chunks/RfSensorTypeSelect.vue";
+import RfSensorState from '@/components/chunks/RfSensorState.vue';
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
+import RfSensorTypeSelect from '@/components/chunks/RfSensorTypeSelect.vue';
 
 export default {
-  name: "RfSensorItem",
+  name: 'RfSensorItem',
   components: {RfSensorTypeSelect, ModalDialog, RfSensorState},
   props: {
     sensor: {

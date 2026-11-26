@@ -1,12 +1,11 @@
 <script>
-import RfSensorItem from "@/components/chunks/RfSensorItem.vue";
-import RfSensorTypeSelect from "@/components/chunks/RfSensorTypeSelect.vue";
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
-import RfSensorState from "@/components/chunks/RfSensorState.vue";
+import RfSensorItem from '@/components/chunks/RfSensorItem.vue';
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
+import RfSensorState from '@/components/chunks/RfSensorState.vue';
 
 export default {
-  name: "RfPanel",
-  components: {RfSensorState, ModalDialog, RfSensorTypeSelect, RfSensorItem},
+  name: 'RfPanel',
+  components: {RfSensorState, ModalDialog, RfSensorItem},
   data() {
     return {
       message: null,
@@ -32,7 +31,7 @@ export default {
     lastMessage:{
       deep: true,
       handler(v) {
-        if(v?.data?.event === "rf433_scan"){
+        if(v?.data?.event === 'rf433_scan'){
           const existing = this.scanList.findIndex(d=>{
             return d.identifier === v.data.data.identifier
           })

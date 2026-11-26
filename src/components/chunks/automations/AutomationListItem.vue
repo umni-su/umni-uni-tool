@@ -1,13 +1,13 @@
 <script>
 export default {
-  name: "AutomationListItem",
+  name: 'AutomationListItem',
   props: {
     automation: {
       type: Object,
       required: true
     }
   },
-emits: ['on-click-automation', 'on-delete-automation'],
+  emits: ['on-click-automation', 'on-delete-automation'],
   computed: {
     automationIf(){
       return this.automation?.if

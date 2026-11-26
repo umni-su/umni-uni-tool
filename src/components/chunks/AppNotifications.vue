@@ -26,24 +26,24 @@
 
 <script>
 export default {
-    name: 'AppNotifications',
-    computed: {
-        notifications() {
-            return this.$store.getters['getAppNotifications']
-        },
-
-        activeNotifications() {
-            return this.notifications.filter(n => n.active === true)
-        }
+  name: 'AppNotifications',
+  computed: {
+    notifications() {
+      return this.$store.getters['getAppNotifications']
     },
-    methods: {
-        onClose(state, notification) {
-            notification.active = false
-            if (!state) {
-                this.$store.commit('removeAppNotification', notification)
-            }
-        }
+
+    activeNotifications() {
+      return this.notifications.filter(n => n.active === true)
     }
+  },
+  methods: {
+    onClose(state, notification) {
+      notification.active = false
+      if (!state) {
+        this.$store.commit('removeAppNotification', notification)
+      }
+    }
+  }
 }
 </script>
 

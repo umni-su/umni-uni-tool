@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "DebugSwitcher",
+  name: 'DebugSwitcher',
   props: {
     asListItem:{
       type:Boolean,

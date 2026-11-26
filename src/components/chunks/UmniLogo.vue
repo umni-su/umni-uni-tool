@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "UmniLogo",
+  name: 'UmniLogo',
   props: {
     short: {
       type: Boolean,

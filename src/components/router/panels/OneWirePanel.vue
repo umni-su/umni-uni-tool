@@ -1,10 +1,10 @@
 <script>
 
-import HistoryChartItem from "@/components/chunks/HistoryChartItem.vue";
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
+import HistoryChartItem from '@/components/chunks/HistoryChartItem.vue';
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
 
 export default {
-  name: "OneWirePanel",
+  name: 'OneWirePanel',
   components: {ModalDialog, HistoryChartItem},
   data() {
     return {
@@ -84,9 +84,9 @@ export default {
       await navigator.clipboard.writeText(serial)
         .catch( () => {
           this.$store.commit('error',this.$t('Error'))
-          }
+        }
         )
-        this.$store.commit('success',this.$t('Copied'))
+      this.$store.commit('success',this.$t('Copied'))
     }
   }
 }

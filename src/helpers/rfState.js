@@ -9,10 +9,10 @@ export default function (receivedByte) {
   const pressed = [];
 
   // 2. Проверяем каждый бит с помощью оператора &
-  if (receivedByte & BUTTONS.A) pressed.push("A");
-  if (receivedByte & BUTTONS.B) pressed.push("B");
-  if (receivedByte & BUTTONS.C) pressed.push("C");
-  if (receivedByte & BUTTONS.D) pressed.push("D");
+  if (receivedByte & BUTTONS.A) pressed.push('A');
+  if (receivedByte & BUTTONS.B) pressed.push('B');
+  if (receivedByte & BUTTONS.C) pressed.push('C');
+  if (receivedByte & BUTTONS.D) pressed.push('D');
 
   return pressed;
 }

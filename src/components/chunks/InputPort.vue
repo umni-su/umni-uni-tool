@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "InputPort",
+  name: 'InputPort',
   props: {
     port:{
       type:Object,

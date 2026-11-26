@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "RfSensorState",
+  name: 'RfSensorState',
   props:{
     state:{
       type:Number,

@@ -1,8 +1,8 @@
 <script>
-import AdcConfCard from "@/components/chunks/AdcConfCard.vue";
+import AdcConfCard from '@/components/chunks/AdcConfCard.vue';
 
 export default {
-  name: "AdcConf",
+  name: 'AdcConf',
   components: {
     AdcConfCard
   },

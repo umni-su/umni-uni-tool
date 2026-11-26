@@ -1,8 +1,8 @@
 <script>
-import UmniLogo from "@/components/chunks/UmniLogo.vue";
+import UmniLogo from '@/components/chunks/UmniLogo.vue';
 
 export default {
-  name: "LoginPage",
+  name: 'LoginPage',
   components: {UmniLogo},
   data() {
     return {

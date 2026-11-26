@@ -1,8 +1,8 @@
 <script>
-import RfSensorTypeSelect from "@/components/chunks/RfSensorTypeSelect.vue";
+import RfSensorTypeSelect from '@/components/chunks/RfSensorTypeSelect.vue';
 
 export default {
-  name: "RfSensorCardItem",
+  name: 'RfSensorCardItem',
   components: {RfSensorTypeSelect},
   props: {
     modelValue: {

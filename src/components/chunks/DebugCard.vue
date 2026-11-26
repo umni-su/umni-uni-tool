@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "DebugCard",
+  name: 'DebugCard',
   data() {
     return {
       show: false

@@ -1,8 +1,8 @@
 <script>
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
 
 export default {
-  name: "RestartConfirmModal",
+  name: 'RestartConfirmModal',
   components: {ModalDialog},
   data() {
     return {

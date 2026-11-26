@@ -1,9 +1,9 @@
 <script>
-import DebugCard from "@/components/chunks/DebugCard.vue";
-import OutputPort from "@/components/chunks/OutputPort.vue";
+import DebugCard from '@/components/chunks/DebugCard.vue';
+import OutputPort from '@/components/chunks/OutputPort.vue';
 
 export default {
-  name: "OpenollectorsPanel",
+  name: 'OpenollectorsPanel',
   components: {DebugCard, OutputPort},
   computed:{
     openCollectors(){
@@ -20,7 +20,7 @@ export default {
         if(v.data.capability === 'oc'){
           try {
             const index = parseInt(v.data.identifier.replace('oc',''));
-            const value = typeof v.data.value === "boolean" ? v.data.value : v.data.value === 1;
+            const value = typeof v.data.value === 'boolean' ? v.data.value : v.data.value === 1;
             this.$store.commit('updateOcState', {
               index: index - 1, // case OC1 OC2, but index 0,1
               state: value

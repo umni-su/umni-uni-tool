@@ -1,9 +1,9 @@
 <script>
-import NtcConf from "@/components/chunks/NtcConf.vue";
-import AdcConf from "@/components/chunks/AdcConf.vue";
+import NtcConf from '@/components/chunks/NtcConf.vue';
+import AdcConf from '@/components/chunks/AdcConf.vue';
 
 export default {
-  name: "AnalogSensors",
+  name: 'AnalogSensors',
   components: {
     AdcConf,
     NtcConf

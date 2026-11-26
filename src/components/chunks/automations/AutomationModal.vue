@@ -1,11 +1,16 @@
 <script>
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
-import ThenElseField from "@/components/chunks/automations/ThenElseField.vue";
-import DebugCard from "@/components/chunks/DebugCard.vue";
-import IfField from "@/components/chunks/automations/IfField.vue";
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
+import ThenElseField from '@/components/chunks/automations/ThenElseField.vue';
+import DebugCard from '@/components/chunks/DebugCard.vue';
+import IfField from '@/components/chunks/automations/IfField.vue';
+
+//const UM_AUTOMATIONS_MAX_ACTIONS = 5  // Максимум действий на правило
+const UM_AUTOMATIONS_MAX_TERMS = 4    // Максимум условий в if.rules
+//const UM_AUTOMATIONS_MAX_PEERS = 8    // Peer-ов, используемых в автоматизациях
+//const UM_AUTOMATIONS_PEER_ID_MAX = 32 // Длина ID устройства
 
 export default {
-  name: "AutomationModal",
+  name: 'AutomationModal',
   components: {
     IfField,
     DebugCard,
@@ -28,18 +33,19 @@ export default {
         subtype: null,
         action: null,
       },
+      baseRule:{
+        capability: null,
+        subtype: null,
+        op: null,
+        value: null,
+        hysteresis:0,
+        peer: null,
+      },
       baseAutomation: {
         if: {
-          type: "any",
+          type: 'any',
           rules:[
-            {
-              capability: null,
-              subtype: null,
-              op: null,
-              value: null,
-              hysteresis:0,
-              peer: null,
-            }
+
           ]
         },
         then: [],
@@ -91,7 +97,7 @@ export default {
       return this.$store.getters['getActiveAutomation'];
     },
     capabilities(){
-        return this.$store.getters['getAutomationsCapabilities']
+      return this.$store.getters['getAutomationsCapabilities']
     },
     thenConditions(){
       return this.automation?.then || []
@@ -166,6 +172,16 @@ export default {
         return i !== index
       })
     },
+    addNewRule(){
+      if(this.automation.if.rules.length === UM_AUTOMATIONS_MAX_TERMS){
+        this.$store.commit('error', this.$t('Only {num} terms allowed', {num:UM_AUTOMATIONS_MAX_TERMS}))
+        return false
+      }
+      this.automation.if.rules.push({...{},...this.baseRule})
+    },
+    deleteRule(index){
+      this.automation.if.rules.splice(index, 1)
+    },
     async save(){
       let res
       if(this.automation?.id > 0){
@@ -209,10 +225,22 @@ export default {
       </VBtnToggle>
     </VSheet>
     <VSheet v-if="automation.if.type">
+      <VSheet
+        v-if="automation.if.rules.length < 1"
+        class="text-center"
+      >
+        <VBtn
+          icon="mdi-plus"
+          rounded="pill"
+          @click="addNewRule"
+        />
+      </VSheet>
       <IfField
         v-for="(rule,i) in automation.if.rules"
         :key="rule"
         v-model="automation.if.rules[i]"
+        @click:add="addNewRule(i)"
+        @click:delete="deleteRule(i)"
       />
       <VDivider class="my-4" />
       <div class="text-headline-small text-secondary font-weight-bold d-flex justify-space-between">

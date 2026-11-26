@@ -1,7 +1,7 @@
-import {invoke} from "@tauri-apps/api/core";
-import {listen} from "@tauri-apps/api/event";
+import {invoke} from '@tauri-apps/api/core';
+import {listen} from '@tauri-apps/api/event';
 import {LazyStore} from '@tauri-apps/plugin-store';
-import {storage} from "@/store/devices/device_store.js";
+import {storage} from '@/store/devices/device_store.js';
 
 const syslogStore = new LazyStore('syslog.json');
 

@@ -1,6 +1,6 @@
 <script>
 export default {
-  name: "UpdatesPage",
+  name: 'UpdatesPage',
   data() {
     return {
       url: null,

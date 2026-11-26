@@ -1,6 +1,6 @@
 <script>
 import packageJson from '../../../../package.json'
-import {openUrl} from "@tauri-apps/plugin-opener";
+import {openUrl} from '@tauri-apps/plugin-opener';
 
 export default {
   name: 'UsefulWidget',

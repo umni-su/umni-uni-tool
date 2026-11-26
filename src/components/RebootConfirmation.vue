@@ -1,8 +1,8 @@
 <script>
-import ConfirmationDialog from "@/components/chunks/ConfirmationDialog.vue";
+import ConfirmationDialog from '@/components/chunks/ConfirmationDialog.vue';
 
 export default {
-  name: "RebootConfirmation",
+  name: 'RebootConfirmation',
   components: {ConfirmationDialog},
   computed: {
     activeDevice(){

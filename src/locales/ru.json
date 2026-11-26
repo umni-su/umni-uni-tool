@@ -196,6 +196,7 @@
   "On": "Вкл",
   "Or": "Или",
   "Other": "Другое",
+  "Only {num} terms allowed": "Разрешенное количество условий: {num}",
   "Open collector": "Открытый коллектор",
   "Outside temperature": "Температура снаружи",
   "Overheating": "Перегрев",

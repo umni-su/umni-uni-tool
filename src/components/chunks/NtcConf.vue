@@ -1,8 +1,8 @@
 <script>
-import NtcConfCard from "@/components/chunks/NtcConfCard.vue";
+import NtcConfCard from '@/components/chunks/NtcConfCard.vue';
 
 export default {
-  name: "NtcConf",
+  name: 'NtcConf',
   components: {NtcConfCard},
 
   computed:{

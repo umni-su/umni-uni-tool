@@ -1,10 +1,9 @@
 <script>
-import DebugCard from "@/components/chunks/DebugCard.vue";
-import OutputPort from "@/components/chunks/OutputPort.vue";
-import InputPort from "@/components/chunks/InputPort.vue";
+import DebugCard from '@/components/chunks/DebugCard.vue';
+import OutputPort from '@/components/chunks/OutputPort.vue';
 
 export default {
-  name: "RelaysPanel",
+  name: 'RelaysPanel',
   components: {OutputPort, DebugCard},
   computed:{
     outputs(){
@@ -21,7 +20,7 @@ export default {
         if(v.data.capability === 'outputs'){
           try {
             const index = parseInt(v.data.identifier.replace('out',''));
-            const value = typeof v.data.value === "boolean" ? v.data.value : v.data.value === 1;
+            const value = typeof v.data.value === 'boolean' ? v.data.value : v.data.value === 1;
             this.$store.commit('updateRelayState', {index, state: value});
           } catch(err){
             console.log(err)

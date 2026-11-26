@@ -1,7 +1,7 @@
 <script>
 import {resetErrorCodeToString} from '@/helpers/resetReason.js'
 import {chipInfoToString} from '@/helpers/chipInfo.js'
-import dateToStringDateTime from "@/helpers/dateToStringDateTime.js";
+import dateToStringDateTime from '@/helpers/dateToStringDateTime.js';
 
 export default {
   name: 'SystemInfoWidget',
@@ -47,14 +47,16 @@ export default {
   methods: {
     chipInfoToString,
     toDHS(t) {
-      let cd = 24 * 60 * 60 * 1000 * 1000,
-        ch = 60 * 60 * 1000 * 1000,
-        d = Math.floor(t / cd),
-        h = Math.floor((t - d * cd) / ch),
-        m = Math.round((t - d * cd - h * ch) / 60000 / 1000),
-        pad = function (n) {
-          return n < 10 ? '0' + n : n
-        }
+      const cd = 24 * 60 * 60 * 1000 * 1000
+      const ch = 60 * 60 * 1000 * 1000
+      let d = Math.floor(t / cd)
+      let h = Math.floor((t - d * cd) / ch)
+      let m = Math.round((t - d * cd - h * ch) / 60000 / 1000)
+
+      const pad = function (n) {
+        return n < 10 ? '0' + n : n
+      }
+
       if (m === 60) {
         h++
         m = 0

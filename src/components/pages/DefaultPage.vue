@@ -1,15 +1,15 @@
 <script>
-import UmniLogo from "../chunks/UmniLogo.vue";
-import ThemeSwitcher from "../chunks/ThemeSwitcher.vue";
-import AppLoader from "../chunks/widgets/AppLoader.vue";
-import NavigationPanel from "@/components/chunks/NavigationPanel.vue";
-import RebootPage from "@/components/pages/RebootPage.vue";
-import DebugSwitcher from "@/components/chunks/DebugSwitcher.vue";
-import BottomMenu from "@/components/chunks/BottomMenu.vue";
+import UmniLogo from '../chunks/UmniLogo.vue';
+import ThemeSwitcher from '../chunks/ThemeSwitcher.vue';
+import AppLoader from '../chunks/widgets/AppLoader.vue';
+import NavigationPanel from '@/components/chunks/NavigationPanel.vue';
+import RebootPage from '@/components/pages/RebootPage.vue';
+import DebugSwitcher from '@/components/chunks/DebugSwitcher.vue';
+import BottomMenu from '@/components/chunks/BottomMenu.vue';
 
 
 export default {
-  name: "DefaultPage",
+  name: 'DefaultPage',
   components: {
     BottomMenu,
     DebugSwitcher,

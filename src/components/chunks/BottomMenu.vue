@@ -1,9 +1,9 @@
 <script>
-import ModalDialog from "@/components/chunks/ModalDialog.vue";
-import {invoke} from "@tauri-apps/api/core";
+import ModalDialog from '@/components/chunks/ModalDialog.vue';
+import {invoke} from '@tauri-apps/api/core';
 
 export default {
-  name: "BottomMenu",
+  name: 'BottomMenu',
   components: {ModalDialog},
   data(){
     return {
@@ -69,8 +69,8 @@ export default {
       if(!this.code) return
       await navigator.clipboard.writeText(this.code)
         .catch( () => {
-            this.$store.commit('error',this.$t('Error'))
-          }
+          this.$store.commit('error',this.$t('Error'))
+        }
         )
       this.$store.commit('success',this.$t('Copied'))
     },
@@ -80,7 +80,7 @@ export default {
       try {
         await invoke('start_mdns_discovery');
       } catch (err) {
-        console.error("Ошибка mDNS:", err);
+        console.error('Ошибка mDNS:', err);
       }
     },
     async shareWith(device){

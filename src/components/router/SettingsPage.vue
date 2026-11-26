@@ -1,15 +1,14 @@
 <script>
-import DebugCard from "@/components/chunks/DebugCard.vue";
-import NetworkModeSelect from "@/components/chunks/NetworkModeSelect.vue";
-import RebootConfirmation from "@/components/RebootConfirmation.vue";
-import IpTypeSelect from "@/components/chunks/IpTypeSelect.vue";
-import {invoke} from "@tauri-apps/api/core";
-import MaintenanceCard from "@/components/chunks/MaintenanceCard.vue";
-import {storage as deviceStorage} from "@/store/devices/device_store.js";
+import DebugCard from '@/components/chunks/DebugCard.vue';
+import NetworkModeSelect from '@/components/chunks/NetworkModeSelect.vue';
+import RebootConfirmation from '@/components/RebootConfirmation.vue';
+import IpTypeSelect from '@/components/chunks/IpTypeSelect.vue';
+import {invoke} from '@tauri-apps/api/core';
+import MaintenanceCard from '@/components/chunks/MaintenanceCard.vue';
 
 
 export default {
-  name: "SettingsPage",
+  name: 'SettingsPage',
   components: {MaintenanceCard, IpTypeSelect, RebootConfirmation, NetworkModeSelect, DebugCard},
   data() {
     return {
@@ -94,7 +93,7 @@ export default {
           ...this.settingsData.general,
           ...{
             set_credentials: newVal.set_credentials,
-              set_token: newVal.set_token,
+            set_token: newVal.set_token,
             ntp: newVal.ntp,
             title: newVal.title,
             password: newVal.password,
@@ -200,7 +199,7 @@ export default {
       try {
         await invoke('start_mdns_discovery');
       } catch (err) {
-        console.error("Ошибка mDNS:", err);
+        console.error('Ошибка mDNS:', err);
       }
     },
   }
