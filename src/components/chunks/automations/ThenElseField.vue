@@ -1,6 +1,9 @@
 <script>
+import TrustPeerSelect from '@/components/chunks/TrustPeerSelect.vue';
+
 export default {
   name: 'ThenElseField',
+  components: {TrustPeerSelect},
   props:{
     modelValue:{
       type:Object,
@@ -22,6 +25,7 @@ export default {
       ],
       value: null,
       defaultModel:{
+        peer:null,
         capability: null,
         subtype: null,
         action: null
@@ -51,34 +55,64 @@ export default {
 </script>
 
 <template>
-  <VSheet class="d-flex flex-wrap align-center">
-    <VSheet width="90%">
-      <VSelect
-        v-model="value.capability"
-        :items="capabilities"
-        :label="$t('Capability')"
-        class="mb-4"
-      />
-      <VTextField
-        v-if="value.capability"
-        v-model="value.subtype"
-        clearable
-        class="mb-4"
-        :label="$t('Identifier or trigger')"
-      />
-      <VSelect
-        v-model.number="value.action"
-        clearable
-        :items="actions"
-      />
-    </VSheet>
+  <VSheet
+    class="d-flex flex-wrap align-right border-dashed position-relative mb-4"
+    border="md"
+  >
     <VSheet
+      width="90%"
+      class="position-relative"
+    >
+      <VContainer fluid>
+        <VRow>
+          <VCol cols="12">
+            <TrustPeerSelect v-model="value.peer" />
+          </VCol>
+          <VCol
+            sm="4"
+            cols="12"
+          >
+            <VSelect
+              v-model="value.capability"
+              clearable
+              :items="capabilities"
+              :label="$t('Capability')"
+            />
+          </VCol>
+          <VCol
+            sm="4"
+            cols="12"
+          >
+            <VTextField
+              v-model="value.subtype"
+              :disabled="!value.capability"
+              clearable
+              class="mb-4"
+              :label="$t('Identifier or trigger')"
+            />
+          </VCol>
+          <VCol
+            sm="4"
+            cols="12"
+          >
+            <VSelect
+              v-model.number="value.action"
+              :disabled="!value.capability"
+              :label="$t('Value')"
+              clearable
+              :items="actions"
+            />
+          </VCol>
+        </VRow>
+      </VContainer>
+    </VSheet>
+    <div
       v-if="$slots.append"
-      class="text-center"
+      class="position-absolute top-0 right-0 mt-n4 mr-n4"
       width="10%"
     >
       <slot name="append" />
-    </VSheet>
+    </div>
   </VSheet>
 </template>
 

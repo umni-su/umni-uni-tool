@@ -24,9 +24,18 @@ export default {
     automationSubtype(){
       return this.automationIf?.subtype || ''
     },
-    triggerText(){
-      return `${this.automationCapability} ${this.automationSubtype} ${this.automationOp} ${this.automationValue}`
-    }
+    typeStr(){
+      if(!this.automation.if?.type){
+        return null
+      } else {
+        if(this.automation.if.type === 'any'){
+          return this.$t('Or')
+        } else if(this.automation.if.type === 'all'){
+          return this.$t('And')
+        }
+      }
+      return null
+    },
   }
 }
 </script>
@@ -36,21 +45,36 @@ export default {
     v-if="automation"
     class="mb-4"
   >
-    <template #prepend>
-      <VChip
-        variant="elevated"
-        rounded="pill"
-        color="primary"
-        :text="`ID #${automation.id}`"
-      />
+    <template
+      v-if="typeStr !== null"
+      #default
+    >
+      <div class="text-headline-medium font-weight-bold">
+        #{{ automation.id }}
+        <div class="text-body-medium font-weight-bold d-inline-block text-uppercase opacity-70">
+          / {{ typeStr }} /
+        </div>
+      </div>
+      <div class="text-body-small opacity-70">
+        {{ $t('When triggers') }}:
+        <div class="d-inline-block text-body-small ml-2">
+          <VChip
+            v-for="cap in automation.if.rules"
+            :key="cap.capability"
+            rounded="pill"
+            size="small"
+            :text="`${cap.capability} ${cap.op} ${cap.value}+${cap.hysteresis ?? 0.0}`"
+          />
+        </div>
+      </div>
     </template>
-    <template #title>
-      <VChip
-        rounded="pill"
-        class="ml-4"
-        :text="triggerText"
-      />
+    <template
+      v-else
+      #default
+    >
+      {{ $t('Automation format not supported') }}
     </template>
+    <template #prepend />
     <template #append>
       <VBtn
         density="comfortable"

@@ -656,6 +656,29 @@ export default {
     }
     return null
   },
+  /**
+   * Принять код сопряжения на выбранном устройстве.
+   * device — устройство, на котором consume вызывается;
+   * code — код, сгенерированный на активном устройстве.
+   * ip активного устройства передаём явно: mDNS может ещё не знать свежий peer.
+   */
+  async trustPairConsume({state, commit, dispatch}, {device, code}){
+    if (!device?.ip || !code) return null
+    const res = await secureApiRequest(
+      'POST',
+      `http://${device.ip}${API}trust/pair/consume`,
+      {
+        pair: code,
+        ip: state.activeDevice?.ip || undefined
+      },
+      commit
+    )
+    if (res?.success) {
+      await dispatch('trustPairsGet')
+      return res
+    }
+    return null
+  },
   async trustPairsGet({commit,state}){
     const res = await secureApiRequest(
       'GET',

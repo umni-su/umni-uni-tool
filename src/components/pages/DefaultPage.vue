@@ -6,11 +6,13 @@ import NavigationPanel from '@/components/chunks/NavigationPanel.vue';
 import RebootPage from '@/components/pages/RebootPage.vue';
 import DebugSwitcher from '@/components/chunks/DebugSwitcher.vue';
 import BottomMenu from '@/components/chunks/BottomMenu.vue';
+import DevicesTabs from '@/components/DevicesTabs.vue';
 
 
 export default {
   name: 'DefaultPage',
   components: {
+    DevicesTabs,
     BottomMenu,
     DebugSwitcher,
     RebootPage, NavigationPanel, ThemeSwitcher, UmniLogo, AppLoader},
@@ -117,10 +119,13 @@ export default {
     class="fill-height"
   >
     <VAppBar
+      scroll-behavior="fully-hide"
+      scroll-threshold="100"
       class="safe"
       color="primary"
       :theme="theme"
       rounded="0"
+      elevation="0"
     >
       <template #prepend>
         <VBtn
@@ -194,7 +199,7 @@ export default {
       <VSheet
         v-else
         :color="color"
-        class="px-2 fill-height mx-auto"
+        class="fill-height mx-auto"
         rounded="0"
       >
         <VEmptyState v-if="loading">
@@ -213,7 +218,7 @@ export default {
         </VEmptyState>
         <VSheet
           v-else
-          class="fill-height"
+          class="fill-height position-relative"
           width="100%"
           color="transparent"
         >

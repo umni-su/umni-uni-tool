@@ -29,6 +29,7 @@ export default {
       useHysto: false,
       automation: null,
       baseAction: {
+        peer: null,
         capability: null,
         subtype: null,
         action: null,
@@ -230,74 +231,82 @@ export default {
         class="text-center"
       >
         <VBtn
-          icon="mdi-plus"
-          rounded="pill"
+          height="100"
+          block
+          variant="tonal"
+          prepend-icon="mdi-plus"
+          class="text-headline-medium"
+          :text="$t('Add condition')"
+          rounded="lg"
           @click="addNewRule"
         />
       </VSheet>
       <IfField
         v-for="(rule,i) in automation.if.rules"
-        :key="rule"
+        :key="i"
         v-model="automation.if.rules[i]"
         @click:add="addNewRule(i)"
-        @click:delete="deleteRule(i)"
+        @click:delete="deleteRule(i,rule)"
       />
-      <VDivider class="my-4" />
-      <div class="text-headline-small text-secondary font-weight-bold d-flex justify-space-between">
-        {{ $t('Then') }}
-        <VBtn
-          density="comfortable"
-          icon="mdi-plus"
-          rounded="pill"
-          variant="elevated"
-          @click="addThen"
-        />
-      </div>
-
-      <ThenElseField
-        v-for="(condition, i) in thenConditions"
-        :key="i"
-        class="my-4"
-        :model-value="condition"
-      >
-        <template #append>
+      <VSheet v-if="automation.if.rules.length > 0">
+        <div class="text-headline-small text-secondary font-weight-bold d-flex justify-space-between">
+          {{ $t('Then') }}
           <VBtn
-            icon="mdi-trash-can"
             density="comfortable"
-            color="secondary"
-            variant="plain"
-            @click="removeThen(condition,i)"
+            icon="mdi-plus"
+            rounded="pill"
+            variant="elevated"
+            @click="addThen"
           />
-        </template>
-      </ThenElseField>
+        </div>
 
-      <VDivider class="my-4" />
-      <div class="text-headline-small text-secondary font-weight-bold mt-4 d-flex justify-space-between">
-        {{ $t('Else') }}
-        <VBtn
-          density="comfortable"
-          icon="mdi-plus"
-          rounded="pill"
-          variant="elevated"
-          @click="addElse"
-        />
-      </div>
-      <ThenElseField
-        v-for="(condition, i) in elseConditions"
-        :key="i"
-        class="my-4"
-        :model-value="condition"
-      >
-        <template #append>
+        <ThenElseField
+          v-for="(condition, i) in thenConditions"
+          :key="i"
+          class="my-4"
+          :model-value="condition"
+        >
+          <template #append>
+            <VBtn
+              color="red"
+              rounded="pill"
+              size="small"
+              density="comfortable"
+              icon="mdi-trash-can"
+              @click="removeThen(condition,i)"
+            />
+          </template>
+        </ThenElseField>
+
+        <VDivider class="my-4" />
+        <div class="text-headline-small text-secondary font-weight-bold mt-4 d-flex justify-space-between">
+          {{ $t('Else') }}
           <VBtn
-            icon="mdi-trash-can"
             density="comfortable"
-            color="secondary"
-            variant="plain"
-            @click="removeElse(condition,i)"
+            icon="mdi-plus"
+            rounded="pill"
+            variant="elevated"
+            @click="addElse"
           />
-        </template>
-      </ThenElseField>
+        </div>
+        <ThenElseField
+          v-for="(condition, i) in elseConditions"
+          :key="i"
+          class="my-4"
+          :model-value="condition"
+        >
+          <template #append>
+            <VBtn
+              color="red"
+              rounded="pill"
+              size="small"
+              density="comfortable"
+              icon="mdi-trash-can"
+              @click="removeElse(condition,i)"
+            />
+          </template>
+        </ThenElseField>
+      </VSheet>
     </VSheet>
     <template #actions>
       <VBtn

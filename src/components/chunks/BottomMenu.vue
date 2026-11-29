@@ -44,6 +44,9 @@ export default {
     }
   },
   watch:{
+    activeDevice(){
+      this.bottom = false
+    },
     bottomNav(v){
       this.bottom = v
     },
@@ -98,6 +101,9 @@ export default {
         this.$store.commit('success',this.$t('Success'))
         this.bottom = false
       }
+    },
+    scan(){
+      this.$store.commit('setScanMode', true)
     }
   }
 }
@@ -133,15 +139,7 @@ export default {
           <div class="text-body-medium">
             {{ hostname }}
           </div>
-          <VBtn
-            class="mt-2 mr-2"
-            :text="$t('Scan devices')"
-            color="default"
-            variant="tonal"
-            prepend-icon="mdi-swap-horizontal"
-            density="comfortable"
-            @click="$store.commit('setScanMode', true)"
-          />
+
           <VBtn
             :text="$t('View')"
             class="mt-2"
@@ -152,10 +150,26 @@ export default {
             density="comfortable"
             @click="goToIndex"
           />
+          <VBtn
+            class="mt-2 ml-2"
+            size="small"
+            density="comfortable"
+            icon="mdi-cog"
+            :to="{name:'settings'}"
+            @click="bottom = false"
+          />
           <VSheet
             color="transparent"
             class="mt-8"
           >
+            <VBtn
+              class="mr-4 mb-4"
+              :text="$t('Scan devices')"
+              color="yellow-darken-4"
+              variant="flat"
+              prepend-icon="mdi-swap-horizontal"
+              @click="scan"
+            />
             <VBtn
               :loading="loading"
               :disabled="loading"
@@ -163,6 +177,7 @@ export default {
               prepend-icon="mdi-share-variant"
               variant="flat"
               inline
+              class="mb-4"
               color="success"
               @click="trustPairGenerate"
             />

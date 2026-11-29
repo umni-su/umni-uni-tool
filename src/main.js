@@ -88,8 +88,11 @@ const vuetify = createVuetify({
       hideDetails: true,
       density: 'compact',
     },
-    VTab:{
-      rounded:0
+    VTabs:{
+      density:'compact',
+      VTab:{
+        rounded:0
+      },
     },
     VProgressLinear:{
       height:6,
