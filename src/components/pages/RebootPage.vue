@@ -39,8 +39,7 @@ export default {
         if(device && device?.hostname){
           clearInterval(this.handler)
           this.$store.commit('setReboot', false)
-          this.$store.dispatch('closeSSE')
-          await this.$store.dispatch('initSSE')
+          await this.$store.dispatch('syslog/initSyslog')
         }
       }
     }

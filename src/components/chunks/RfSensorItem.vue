@@ -21,7 +21,7 @@ export default {
   },
   computed: {
     lastMessage(){
-      return this.$store.getters['lastMessage']
+      return this.$store.getters['syslog/lastMessage']
     },
     // 1 - movement sensor
     // 2 - door sensor

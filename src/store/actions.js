@@ -183,7 +183,7 @@ export default {
       throw err
     }
 
-    // сменился объект активного устройства -> App.vue поднимет SSE и загрузит данные
+    // сменился объект активного устройства -> App.vue поднимет syslog и загрузит данные
     commit('setActiveDevice', updated)
     return updated
   },

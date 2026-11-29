@@ -1,4 +1,3 @@
-use futures_util::StreamExt;
 use mdns_sd::{ServiceDaemon, ServiceEvent};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -8,8 +7,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, State};
-
-struct SseState(Mutex<Option<tauri::async_runtime::JoinHandle<()>>>);
 
 /// Syslog UDP-листенер: один сокет на все устройства.
 /// Остановка по флагу — поток сам выйдёт на следующем таймауте recv().
@@ -314,109 +311,6 @@ fn start_mdns_discovery(app: tauri::AppHandle, state: State<'_, MdnsState>) -> R
     Ok(())
 }
 
-#[tauri::command]
-async fn start_sse_stream(
-    app: AppHandle,
-    state: State<'_, SseState>,
-    url: String,
-    headers: Option<HashMap<String, String>>,
-    hmac_key: Option<String>,
-    hmac_id: Option<String>,
-) -> Result<(), String> {
-    // 1. Остановка предыдущего потока
-    let mut lock = state.0.lock().map_err(|_| "Failed to lock state")?;
-    if let Some(handle) = lock.take() {
-        handle.abort();
-    }
-
-    // Набор заголовков: явные + admin-HMAC (GET, пустое тело)
-    let mut hdrs = headers.unwrap_or_default();
-    if let Some(key) = hmac_key.as_deref() {
-        let parsed = url::Url::parse(&url).map_err(|_| "Invalid URL")?;
-        let id = hmac_id.as_deref().unwrap_or("admin");
-        let sig = build_hmac_headers("GET", &parsed, b"", key, id, false)?;
-        hdrs.extend(sig);
-    }
-
-    // 2. Запуск асинхронной задачи
-    let handle = tauri::async_runtime::spawn(async move {
-        let client = reqwest::Client::new();
-        let request = client
-            .get(&url)
-            .header("Accept", "text/event-stream");
-        let response = apply_headers(request, &hdrs)
-            .send()
-            .await;
-
-        match response {
-            Ok(res) if res.status().is_success() => {
-                // Сообщаем фронту об успешном коннекте
-                let _ = app.emit("sse-status", "connected");
-
-                let mut stream = res.bytes_stream();
-                let mut current_event = String::from("message");
-
-                while let Some(item) = stream.next().await {
-                    match item {
-                        Ok(bytes) => {
-                            let chunk = String::from_utf8_lossy(&bytes);
-
-                            for line in chunk.lines() {
-                                let line = line.trim();
-
-                                // Игнорируем пустые строки и комментарии (: ping)
-                                if line.is_empty() || line.starts_with(':') {
-                                    continue;
-                                }
-
-                                if let Some(event_name) = line.strip_prefix("event: ") {
-                                    current_event = event_name.to_string();
-                                } else if let Some(data_content) = line.strip_prefix("data: ") {
-                                    // Парсим JSON сразу в Rust
-                                    let parsed_data: Value = serde_json::from_str(data_content)
-                                        .unwrap_or(Value::String(data_content.to_string()));
-
-                                    let payload = json!({
-                                        "event": current_event,
-                                        "data": parsed_data
-                                    });
-
-                                    // Отправляем чистый объект во Vue
-                                    let _ = app.emit("sse-data", payload);
-
-                                    // Сброс типа события к дефолтному
-                                    current_event = String::from("message");
-                                }
-                            }
-                        }
-                        Err(_) => break, // Ошибка стрима (разрыв связи)
-                    }
-                }
-                let _ = app.emit("sse-status", "disconnected");
-            }
-            Ok(res) => {
-                let _ = app.emit("sse-status", format!("error: {}", res.status()));
-            }
-            Err(e) => {
-                let _ = app.emit("sse-status", format!("error: {}", e));
-            }
-        }
-    });
-
-    // 3. Сохраняем handle для возможности остановки
-    *lock = Some(handle);
-    Ok(())
-}
-
-#[tauri::command]
-async fn stop_sse_stream(state: State<'_, SseState>) -> Result<(), String> {
-    let mut lock = state.0.lock().unwrap();
-    if let Some(handle) = lock.take() {
-        handle.abort();
-    }
-    Ok(())
-}
-
 /// Запускает syslog UDP-листенер на указанном порту.
 /// Порт приходит из store фронтенда (там же хранится между перезапусками).
 /// Если списки устройств пусты — пакеты принимаются от всех (для первого запуска).
@@ -503,7 +397,7 @@ fn start_syslog_listener(
             //     .show();
 
             let payload = json!({
-                "event": "sensor",
+                "event": tag,
                 "transport": "syslog",
                 "tag": tag,
                 "hostname": hostname,
@@ -559,7 +453,6 @@ mod tests {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
-        .manage(SseState(Mutex::new(None)))
         .manage(SyslogState(Mutex::new(None)))
         .manage(MdnsState(Mutex::new(None)))
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -580,8 +473,6 @@ pub fn run() {
             start_mdns_discovery,
             secure_request,
             upload_firmware,
-            start_sse_stream,
-            stop_sse_stream,
             start_syslog_listener,
             stop_syslog_listener
         ])

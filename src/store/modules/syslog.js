@@ -32,7 +32,7 @@ async function startListener({state, commit}) {
     })
     commit('setStarted', true)
   } catch (error) {
-    // Не роняем инициализацию приложения: SSE продолжает работать как раньше.
+    // Не роняем инициализацию приложения, если syslog-порт недоступен.
     commit('setStatus', `error: ${error}`)
     commit('setStarted', false)
   }
@@ -41,10 +41,8 @@ async function startListener({state, commit}) {
 /**
  * Syslog UDP-листенер.
  *
- * Работает параллельно с SSE: слушает отдельные Tauri-события `syslog-data` /
- * `syslog-status`, поэтому не дублирует сообщения в `sse.js`.
+ * Слушает Tauri-события `syslog-data` / `syslog-status`.
  * Порт хранится здесь же (syslog.json) и восстанавливается при запуске.
- * Когда SSE будет отключён, достаточно переключить компоненты на этот модуль.
  */
 const syslogModule = {
   namespaced: true,
@@ -62,6 +60,7 @@ const syslogModule = {
     port: state => state.port,
     lastMessage: state => state.messages.length ? state.messages[state.messages.length - 1] : null,
     lastPayload: state => state.messages.length ? state.messages[state.messages.length - 1].data : null,
+    lastMessagePayload: state => state.messages.length ? state.messages[state.messages.length - 1].data : null,
     isListening: state => state.status === 'listening',
   },
   mutations: {

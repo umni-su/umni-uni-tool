@@ -16,7 +16,7 @@ export default {
   computed: {
     //{ "id": 1781955744655, "data": { "data": { "progress": 100 }, "event": "fw_update" }, "timestamp": "20.06.2026, 14:42:24" }
     lastMessage(){
-      return this.$store.getters['lastMessage']
+      return this.$store.getters['syslog/lastMessage']
     },
     size(){
       return formatBytes(this.file?.size)

@@ -21,7 +21,7 @@ export default {
       return this.$store.getters['getRf433Conf']
     },
     lastMessage() {
-      return this.$store.getters['lastMessage']
+      return this.$store.getters['syslog/lastMessage']
     },
     progress(){
       return this.totalScanSeconds * 100 / 15

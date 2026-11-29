@@ -10,7 +10,7 @@ export default {
       return this.$store.getters['getOutputs']
     },
     lastMessage(){
-      return this.$store.getters['lastMessagePayload']
+      return this.$store.getters['syslog/lastMessagePayload']
     }
   },
   watch:{

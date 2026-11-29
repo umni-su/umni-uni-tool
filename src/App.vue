@@ -51,11 +51,6 @@ export default {
           if (this.$route.path === '/') {
             this.$router.push({name: 'home_panel'})
           }
-          this.$store.dispatch('closeSSE')
-          await this.$store.dispatch('initSSE')
-
-          // Syslog UDP слушаем параллельно: он эмитит в syslog-data/syslog-status,
-          // поэтому SSE-сообщения не дублируются. SSE пока оставляем как есть.
           await this.$store.dispatch('syslog/initSyslog')
 
           this.loading = true

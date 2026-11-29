@@ -26,7 +26,7 @@ export default {
       })
     },
     lastMessage(){
-      return this.$store.getters['lastMessagePayload']
+      return this.$store.getters['syslog/lastMessagePayload']
     },
   },
   watch: {
