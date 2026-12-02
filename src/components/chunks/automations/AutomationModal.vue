@@ -124,7 +124,9 @@ export default {
     activeAutomation:{
       deep: true,
       handler(v){
-        this.automation = v
+        if (v) {
+          this.automation = v
+        }
       }
     }
   },
@@ -132,8 +134,8 @@ export default {
     if(this.pairs.length === 0){
       await this.$store.dispatch('trustPairsGet')
     }
-    this.baseAutomation.then.push(this.baseAction)
-    this.automation = this.baseAutomation
+    this.baseAutomation.then.push({...this.baseAction})
+    this.automation = JSON.parse(JSON.stringify(this.baseAutomation))
     if(!this.automation.then){
       this.automation.then = []
     }

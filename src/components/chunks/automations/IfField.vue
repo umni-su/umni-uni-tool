@@ -16,7 +16,6 @@ export default {
       MIN_HYSTO: -10,
       MAX_HYSTO: 10,
       STEP_HYSTO: 0.1,
-      caps: [],
       comparisons: [
         { title: this.$t('More'), value: '>' },
         { title: this.$t('Less'), value: '<' },
@@ -29,6 +28,9 @@ export default {
   computed: {
     activeDevice() {
       return this.$store.getters['getActiveDevice']
+    },
+    caps() {
+      return this.$store.getters['getCapabilities']
     },
 
     peer: {
@@ -55,9 +57,6 @@ export default {
       get() { return this.modelValue.hysteresis },
       set(val) { this.updateField('hysteresis', val) }
     }
-  },
-  created() {
-    this.caps = this.$store.getters['getCapabilities']
   },
   methods: {
     updateField(key, val) {

@@ -5,6 +5,9 @@ export default {
     pairs() {
       return this.$store.getters['getPairs']
     },
+    activeDevice() {
+      return this.$store.getters['getActiveDevice']
+    },
   },
   methods:{
     async onPeerChanged(v) {

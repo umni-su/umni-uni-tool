@@ -115,7 +115,7 @@ export default {
         density="compact"
         class="text-body-small opacity-70"
       >
-        {{ $t('Select which permissions {master} will grant to the {name} device.', {master:activeDevice.title ?? activeDevice.name, name: toDevice.title ?? toDevice.name}) }}
+        {{ $t('Select which permissions {master} will grant to the {name} device.', {master:activeDevice?.title ?? activeDevice?.name, name: toDevice.title ?? toDevice.name}) }}
       </VAlert>
 
       <VSheet class="mx-n4">
