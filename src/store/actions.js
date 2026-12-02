@@ -46,7 +46,9 @@ export default {
   async selectActiveDevice({ state, commit }, activeDevice) {
     const previousHostname = state.activeDevice?.hostname || null
     const nextHostname = activeDevice?.hostname || null
-    const changed = previousHostname !== nextHostname
+    const previousIp = state.activeDevice?.ip || null
+    const nextIp = activeDevice?.ip || null
+    const changed = previousHostname !== nextHostname || previousIp !== nextIp
 
     if (changed) {
       // Increment the epoch before any await so stale responses are ignored.

@@ -53,8 +53,11 @@ export default {
           this.loading = false
           return
         }
-        // Title/token updates of the same device do not require a full reload.
-        if (val.hostname === oldVal?.hostname) return
+        // Title updates of the same device do not require a full reload.
+        const sameDevice = val.hostname === oldVal?.hostname
+        const sameIp = val.ip === oldVal?.ip
+        const sameToken = (val.token || null) === (oldVal?.token || null)
+        if (sameDevice && sameIp && sameToken) return
 
         const epoch = this.$store.state.deviceEpoch
         this.loading = true
