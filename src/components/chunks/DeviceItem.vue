@@ -94,6 +94,12 @@ export default {
 <template>
   <VCard :variant="theme === 'dark' ? 'tonal' : 'elevated'">
     <template #title>
+      <VBadge
+        dot
+        inline
+        class="mr-1"
+        :color="device.online ? 'success' : 'grey'"
+      />
       {{ title }}
     </template>
     <template #text>

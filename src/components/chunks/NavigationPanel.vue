@@ -42,7 +42,7 @@ export default {
       await invoke('start_mdns_discovery');
     }, 60000)
     this.rail = this.mobile
-    this.open = this.isOpen
+    this.open = this.$vuetify.display.mobile ? this.isOpen : true
   },
   methods:{
     async startScan(){

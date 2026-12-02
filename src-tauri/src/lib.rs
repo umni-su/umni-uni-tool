@@ -6,7 +6,10 @@ use std::net::{IpAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+const MDNS_SERVICE: &str = "_umni_api._tcp.local.";
+const SNAPSHOT_INTERVAL: Duration = Duration::from_secs(60);
 
 /// Syslog UDP-листенер: один сокет на все устройства.
 /// Остановка по флагу — поток сам выйдёт на следующем таймауте recv().
@@ -17,8 +20,31 @@ struct SyslogRunner {
 
 struct SyslogState(Mutex<Option<SyslogRunner>>);
 
-/// Демон mDNS для discovery устройств. Держим живым между вызовами команд.
-struct MdnsState(Mutex<Option<ServiceDaemon>>);
+/// Устройство, видимое по mDNS. Присутствие в кэше = онлайн:
+/// mDNS-демон сам убирает истёкшие записи и присылает ServiceRemoved.
+#[derive(Clone)]
+struct DiscoveredDevice {
+    hostname: String,
+    ips: Vec<String>,
+    txt: HashMap<String, String>,
+}
+
+/// Демон mDNS и кэш устройств. Browse запускается один раз за время жизни приложения.
+struct MdnsState {
+    daemon: Mutex<Option<ServiceDaemon>>,
+    devices: Arc<Mutex<HashMap<String, DiscoveredDevice>>>,
+    started: AtomicBool,
+}
+
+impl MdnsState {
+    fn new() -> Self {
+        Self {
+            daemon: Mutex::new(None),
+            devices: Arc::new(Mutex::new(HashMap::new())),
+            started: AtomicBool::new(false),
+        }
+    }
+}
 
 /// Возвращает (hostname, tag, JSON) из строки `<PRI>host tag: {...}`.
 fn parse_syslog_packet(packet: &str) -> Option<(String, String, Value)> {
@@ -357,49 +383,95 @@ async fn upload_firmware(
     Ok(res_text)
 }
 
-/// Возвращает общий mDNS-демон, создавая его при первом вызове.
-fn ensure_mdns_daemon(state: &State<'_, MdnsState>) -> Result<ServiceDaemon, String> {
-    let mut lock = state.0.lock().map_err(|_| "Failed to lock mDNS state")?;
-    if let Some(daemon) = lock.as_ref() {
-        return Ok(daemon.clone());
-    }
-
-    let daemon = ServiceDaemon::new().map_err(|e| e.to_string())?;
-    *lock = Some(daemon.clone());
-    Ok(daemon)
+fn emit_devices_snapshot(app: &AppHandle, devices: &Mutex<HashMap<String, DiscoveredDevice>>) {
+    let snapshot: Vec<Value> = match devices.lock() {
+        Ok(map) => map
+            .values()
+            .map(|d| {
+                json!({
+                    "hostname": d.hostname,
+                    "ips": d.ips,
+                    "txt": d.txt,
+                })
+            })
+            .collect(),
+        Err(_) => return,
+    };
+    let _ = app.emit("devices-snapshot", snapshot);
 }
 
-#[tauri::command]
-fn start_mdns_discovery(app: tauri::AppHandle, state: State<'_, MdnsState>) -> Result<(), String> {
-    let mdns = ensure_mdns_daemon(&state)?;
-    let receiver = mdns
-        .browse("_umni_api._tcp.local.")
-        .map_err(|e| e.to_string())?;
+/// Запускает фоновый browse и отправку снимка устройств (при изменениях и раз в минуту).
+/// Повторные вызовы ничего не делают.
+fn start_discovery(app: AppHandle, state: &MdnsState) -> Result<(), String> {
+    if state.started.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
 
+    let fail = |e: String| {
+        state.started.store(false, Ordering::SeqCst);
+        e
+    };
+
+    let daemon = ServiceDaemon::new().map_err(|e| fail(e.to_string()))?;
+    let receiver = daemon.browse(MDNS_SERVICE).map_err(|e| fail(e.to_string()))?;
+    *state.daemon.lock().map_err(|_| fail("Failed to lock mDNS state".into()))? = Some(daemon);
+
+    let devices = Arc::clone(&state.devices);
+    let app_events = app.clone();
     std::thread::spawn(move || {
         while let Ok(event) = receiver.recv() {
-            if let ServiceEvent::ServiceResolved(info) = event {
-                let hostname = info.get_hostname().to_string();
-                let ips: Vec<String> = info
-                    .get_addresses()
-                    .iter()
-                    .map(|ip| ip.to_string())
-                    .collect();
+            match event {
+                ServiceEvent::ServiceResolved(info) => {
+                    let fullname = info.get_fullname().to_string();
+                    let hostname = info.get_hostname().replace(".local.", ".local");
+                    let ips: Vec<String> = info
+                        .get_addresses()
+                        .iter()
+                        .map(|ip| ip.to_string())
+                        .collect();
 
-                let mut txt_data = HashMap::new();
-                for item in info.get_properties().iter() {
-                    txt_data.insert(item.key().to_string(), item.val_str().to_string());
+                    let mut txt_data = HashMap::new();
+                    for item in info.get_properties().iter() {
+                        txt_data.insert(item.key().to_string(), item.val_str().to_string());
+                    }
+
+                    if let Ok(mut map) = devices.lock() {
+                        map.insert(
+                            fullname.clone(),
+                            DiscoveredDevice {
+                                hostname: hostname.clone(),
+                                ips: ips.clone(),
+                                txt: txt_data.clone(),
+                            },
+                        );
+                    }
+
+                    let _ = app_events.emit("device-found", (fullname, hostname, ips, txt_data));
+                    emit_devices_snapshot(&app_events, &devices);
                 }
-
-                let _ = app.emit(
-                    "device-found",
-                    (info.get_fullname().to_string(), hostname, ips, txt_data),
-                );
+                ServiceEvent::ServiceRemoved(_, fullname) => {
+                    if let Ok(mut map) = devices.lock() {
+                        map.remove(&fullname);
+                    }
+                    emit_devices_snapshot(&app_events, &devices);
+                }
+                _ => {}
             }
         }
     });
 
+    let devices = Arc::clone(&state.devices);
+    std::thread::spawn(move || loop {
+        std::thread::sleep(SNAPSHOT_INTERVAL);
+        emit_devices_snapshot(&app, &devices);
+    });
+
     Ok(())
+}
+
+#[tauri::command]
+fn start_mdns_discovery(app: AppHandle, state: State<'_, MdnsState>) -> Result<(), String> {
+    start_discovery(app, &state)
 }
 
 /// Запускает syslog UDP-листенер на указанном порту.
@@ -584,7 +656,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .manage(SyslogState(Mutex::new(None)))
-        .manage(MdnsState(Mutex::new(None)))
+        .manage(MdnsState::new())
         .plugin(tauri_plugin_store::Builder::new().build())
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -593,6 +665,10 @@ pub fn run() {
                         .level(log::LevelFilter::Info)
                         .build(),
                 )?;
+            }
+            let state = app.state::<MdnsState>();
+            if let Err(e) = start_discovery(app.handle().clone(), &state) {
+                log::error!("mDNS discovery failed: {e}");
             }
             Ok(())
         })

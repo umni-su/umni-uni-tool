@@ -66,6 +66,35 @@ export default {
     return activeDevice
   },
 
+  /**
+   * Снимок mDNS-кэша из Rust (раз в минуту): online, ip, title, lastSeen.
+   * На диск пишем только при изменении ip/title/статуса, lastSeen меняется в памяти.
+   */
+  async applyDeviceSnapshot({ state, commit }, snapshot) {
+    const seen = new Map(snapshot.map(item => [item.hostname, item]))
+
+    for (const device of state.devices) {
+      const found = seen.get(device.hostname)
+
+      if (!found) {
+        if (device.online) {
+          commit('updateDeviceState', { hostname: device.hostname, online: false })
+        }
+        continue
+      }
+
+      const ip = found.ips?.[0] ?? device.ip
+      const title = found.txt?.title?.trim() || device.title || null
+      const lastSeen = Date.now()
+
+      if (!device.online || !device.fromScan || ip !== device.ip || title !== (device.title ?? null)) {
+        commit('saveDevice', { ...device, ip, title, online: true, fromScan: true, lastSeen, txt: found.txt })
+      } else {
+        commit('updateDeviceState', { hostname: device.hostname, online: true, lastSeen })
+      }
+    }
+  },
+
   /** GET /api/systeminfo **/
   async getSystemInfo({ commit, state }) {
     if (!state.activeDevice?.ip) return null

@@ -108,6 +108,7 @@ export default {
     this.unListenDevices = await listen('device-found', (event) => {
       const [, hostname, ips, txt] = event.payload
       const name = hostname.replace('.local.', '.local')
+      const title = txt?.title?.trim()
       this.$store.commit('saveDevice', {
         name,
         hostname: name,
@@ -115,8 +116,12 @@ export default {
         lastSeen: Date.now(),
         online: true,
         fromScan: true,
-        txt
+        txt,
+        ...(title ? {title} : {})
       })
+    })
+    this.unListenSnapshot = await listen('devices-snapshot', (event) => {
+      this.$store.dispatch('applyDeviceSnapshot', event.payload)
     })
 
     let permissionGranted = await isPermissionGranted();
@@ -136,6 +141,10 @@ export default {
     if (this.unListenDevices) {
       this.unListenDevices()
       this.unListenDevices = null
+    }
+    if (this.unListenSnapshot) {
+      this.unListenSnapshot()
+      this.unListenSnapshot = null
     }
     this.$store.dispatch('syslog/closeSyslog')
   },

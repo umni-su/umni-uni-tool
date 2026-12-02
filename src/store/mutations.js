@@ -136,6 +136,24 @@ export default {
       state.devices[index] = {...state.devices[index], ...device}
       await deviceStorage.updateDevice(device.hostname, device)
     }
+    if (state.activeDevice?.hostname === device.hostname) {
+      state.activeDevice = {
+        ...state.activeDevice,
+        ip: device.ip ?? state.activeDevice.ip,
+        ...(device.title ? {title: device.title} : {})
+      }
+    }
+  },
+
+  /** Обновляет только состояние в памяти (online, lastSeen), без записи в хранилище. */
+  updateDeviceState(state, {hostname, ...patch}){
+    const index = state.devices.findIndex(d => d.hostname === hostname)
+    if (index !== -1) {
+      state.devices[index] = {...state.devices[index], ...patch}
+    }
+    if (state.activeDevice?.hostname === hostname) {
+      state.activeDevice = {...state.activeDevice, online: patch.online}
+    }
   },
 
   removeDevice(state, device){

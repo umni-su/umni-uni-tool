@@ -69,6 +69,12 @@ export default {
         @click="setActiveDevice(device)"
       >
         <template #title>
+          <VBadge
+            dot
+            inline
+            class="mr-1"
+            :color="device.online ? 'success' : 'grey'"
+          />
           {{ device.title || device.name }}
         </template>
         <VListItemSubtitle>

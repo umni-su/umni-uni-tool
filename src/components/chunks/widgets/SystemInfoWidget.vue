@@ -87,6 +87,10 @@ export default {
     <VTable>
       <tbody>
         <tr>
+          <td>{{ $t('Device') }}</td>
+          <td>{{ sysinfo?.device ?? '-' }}</td>
+        </tr>
+        <tr>
           <td>{{ $t('Firmware version') }}</td>
           <td>{{ sysinfo?.fw_ver }}</td>
         </tr>
