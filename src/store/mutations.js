@@ -1,4 +1,29 @@
 import {storage, storage as deviceStorage} from '@/store/devices/device_store.js';
+import {createChartsState, createConfState, createSensorDataState} from '@/store/device_state.js';
+
+function clearDeviceScopedState(state) {
+  state.state.info = null
+  state.state.conf = createConfState()
+  state.state.sensorData = createSensorDataState()
+  state.charts = createChartsState()
+
+  state.automations = []
+  state.activeAutomation = null
+  state.pairs = []
+  state.deviceConfiguration = null
+  state.pairCode = null
+
+  state.deviceRequestError = false
+  state.appError = null
+  state.loading = false
+  state.reboot = false
+  state.flash = false
+  state.scanMode = false
+  state.scanModeRf433 = false
+  state.addDevice = false
+  state.bottomNav = false
+}
+
 export default {
   info(state, text) {
     const notification = {
@@ -117,12 +142,21 @@ export default {
     state.devices = state.devices.filter(d => d.hostname !== device.hostname)
   },
 
-  async setActiveDevice(state, activeDevice) {
-    if(activeDevice !== null) {
-      await deviceStorage.saveDevice(activeDevice, true)
-    }
+  /**
+   * Marks the beginning of an active device switch. Must be called before any
+   * async work so that responses started for the previous device are ignored.
+   */
+  beginDeviceSwitch(state) {
+    state.deviceEpoch += 1
+    clearDeviceScopedState(state)
+  },
+
+  /**
+   * Applies an already persisted device. Use the selectActiveDevice action for
+   * switching devices; this mutation intentionally does no async work.
+   */
+  setActiveDevice(state, activeDevice) {
     state.activeDevice = activeDevice
-    state.devices = await deviceStorage.loadSavedDevices()
     // Reset pair code on changing active device
     state.pairCode = null
   },

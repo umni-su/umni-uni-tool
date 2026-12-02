@@ -86,6 +86,9 @@ const syslogModule = {
         state.messages.splice(0, state.messages.length - state.maxMessages);
       }
     },
+    resetMessages(state) {
+      state.messages = [];
+    },
     setStatus(state, status) {
       state.status = status;
       state.error = typeof status === 'string' && status.startsWith('error:') ? status : null;

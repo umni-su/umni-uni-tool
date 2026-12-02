@@ -77,6 +77,10 @@ export default {
     return state.activeDevice
   },
 
+  getDeviceKey(state) {
+    return state.activeDevice?.hostname || null
+  },
+
   isAddDevice(state) {
     return state.addDevice
   },

@@ -49,6 +49,8 @@ export async function authFields(url) {
  * @param commit
  * @param headers
  * @param silent Not raise connection error
+ * @param guard Optional callback; false means the request belongs to a device
+ *              that is no longer active, so global state must not be changed.
  * @returns {Promise<unknown>}
  */
 export async function secureApiRequest(
@@ -57,8 +59,11 @@ export async function secureApiRequest(
   body = null,
   commit = null,
   headers = undefined,
-  silent= false) {
-  if(commit){
+  silent= false,
+  guard = null) {
+  const isCurrent = () => typeof guard !== 'function' || guard()
+
+  if(commit && isCurrent()){
     commit('setLoading', true, {root:true})
     commit('deviceRequestErrorOff', null, {root:true})
     commit('resetAppError', null,{root:true})
@@ -75,15 +80,15 @@ export async function secureApiRequest(
       const unAuthError  = new Error(res.error)
       unAuthError.status = 401
       unAuthError.message = res.error
-      if(commit) {
+      if(!isCurrent()) {
+        unAuthError.stale = true
+      } else if(commit) {
         commit('setAuthenticated', false, {root:true})
       }
       throw unAuthError
     }
-    if(res.success){
-      if(commit) {
-        commit('setAuthenticated', true, {root:true})
-      }
+    if(res.success && isCurrent() && commit) {
+      commit('setAuthenticated', true, {root:true})
     }
     return res
   } catch (error) {
@@ -95,8 +100,9 @@ export async function secureApiRequest(
     const customError = new Error(error)
     customError.code = 500
     customError.message = error.message
+    customError.stale = !isCurrent()
     console.error(`Secure Request Error [${method}]:`, error)
-    if(commit){
+    if(commit && isCurrent()){
       if(! silent){
         commit('setAppError', customError, {root:true})
         commit('deviceRequestErrorOn', null,{root:true})
@@ -104,7 +110,7 @@ export async function secureApiRequest(
     }
     throw customError
   } finally {
-    if(commit){
+    if(commit && isCurrent()){
       commit('setLoading', false, {root:true})
     }
   }

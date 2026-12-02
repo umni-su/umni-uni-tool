@@ -33,25 +33,61 @@ async function uploadFirmware(url, file, commit = null) {
   }
 }
 
+function deviceGuard(state) {
+  const epoch = state.deviceEpoch
+  return () => state.deviceEpoch === epoch
+}
+
 export default {
+  /**
+   * Switches the active device and clears all device-scoped state.
+   * All UI entry points must use this action instead of committing setActiveDevice.
+   */
+  async selectActiveDevice({ state, commit }, activeDevice) {
+    const previousHostname = state.activeDevice?.hostname || null
+    const nextHostname = activeDevice?.hostname || null
+    const changed = previousHostname !== nextHostname
+
+    if (changed) {
+      // Increment the epoch before any await so stale responses are ignored.
+      commit('beginDeviceSwitch')
+      commit('logs/resetLogs', null, { root: true })
+      commit('syslog/resetMessages', null, { root: true })
+    }
+
+    if (activeDevice !== null) {
+      await storage.saveDevice(activeDevice, true)
+    }
+
+    commit('setActiveDevice', activeDevice)
+    commit('setDevices', await storage.loadSavedDevices())
+    return activeDevice
+  },
+
   /** GET /api/systeminfo **/
   async getSystemInfo({ commit, state }) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'GET',
         `http://${state.activeDevice.ip}${API}systeminfo`,
         null,
-        commit)
+        commit,
+        undefined,
+        false,
+        guard)
 
+      if (!guard()) return null
       if (data.success) {
         commit('setSystemInfo', data.data)
       }
       return data
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getSystemInfo error:', error)
       throw error
     }
@@ -62,7 +98,7 @@ export default {
    * Сохраняет токен и проверяет его пробным запросом до переключения интерфейса,
    * чтобы экран с вводом токена не мигал при неверном значении.
    */
-  async loginWithToken({ state, commit }, token) {
+  async loginWithToken({ state, dispatch }, token) {
     const device = state.activeDevice || await storage.getActiveDevice()
     if (!device) {
       const err = new Error('No active device')
@@ -82,12 +118,11 @@ export default {
     }
 
     // сменился объект активного устройства -> App.vue поднимет syslog и загрузит данные
-    commit('setActiveDevice', updated)
+    await dispatch('selectActiveDevice', updated)
     return updated
   },
 
-  async checkDevice({ commit, state }, ip) {
-    if (state.loading) return false
+  async checkDevice({ commit }, ip) {
     commit('setLoading', true)
 
     try {
@@ -114,18 +149,21 @@ export default {
 
   /** GET /api/conf?section=adc **/
   async getAdcConf({ commit, state }) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'GET',
         `http://${state.activeDevice.ip}${API}conf`,
         { section: 'adc' },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
-      commit('setLoading', false)
 
+      if (!guard()) return null
       if (data?.success) {
         commit('setAdcConf', data.data)
 
@@ -138,7 +176,9 @@ export default {
       }
       return data
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getAdcConf error:', error)
       throw error
     }
@@ -146,17 +186,21 @@ export default {
 
   /** GET /api/conf?section=ntc **/
   async getNtcConf({ commit, state }) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'GET',
         `http://${state.activeDevice.ip}${API}conf`,
         { section: 'ntc' },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
+      if (!guard()) return null
       if (data?.success) {
         commit('setNtcConf', data.data)
 
@@ -167,7 +211,9 @@ export default {
       }
       return data
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getNtcConf error:', error)
       throw error
     }
@@ -175,23 +221,29 @@ export default {
 
   /** GET /api/conf?section=dio **/
   async getDioConf({ commit, state }) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'GET',
         `http://${state.activeDevice.ip}${API}conf`,
         { section: 'dio' },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
+      if (!guard()) return null
       if (data?.success) {
         commit('setDioConf', data.data)
       }
       return data
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getDioConf error:', error)
       throw error
     }
@@ -199,17 +251,21 @@ export default {
 
   /** GET /api/conf?section=onewire **/
   async getOneWireConf({ commit, state }) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'GET',
         `http://${state.activeDevice.ip}${API}conf`,
         { section: 'onewire' },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
+      if (!guard()) return null
       if (data?.success) {
         const datetime = dateToStringDateTime()
         const sensors = data.data.sensors || []
@@ -219,7 +275,9 @@ export default {
       }
       return data
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getOneWireConf error:', error)
       throw error
     }
@@ -227,40 +285,50 @@ export default {
 
   /** GET /api/conf?section=rf433 **/
   async getRf433Conf({ commit, state }) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'GET',
         `http://${state.activeDevice.ip}${API}conf`,
         { section: 'rf433' },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
+      if (!guard()) return null
       if (data?.success) {
         commit('setRf433Conf', data.data?.devices)
       }
       return data
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getRf433Conf error:', error)
       throw error
     }
   },
 
   async getState({ commit, state }, capability) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'POST',
         `http://${state.activeDevice.ip}${API}state`,
         { capability },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
+      if (!guard()) return null
       if (data?.success && data?.data) {
         commit('setState', {
           key: capability,
@@ -270,7 +338,9 @@ export default {
       }
       return data
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getState error:', error)
       throw error
     }
@@ -278,17 +348,21 @@ export default {
 
   /** POST /api/state { capability: "opentherm" } **/
   async getOpenThermState({ commit, state }) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'POST',
         `http://${state.activeDevice.ip}${API}state`,
         { capability: 'opentherm' },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
+      if (!guard()) return null
       if (data?.success) {
         const datetime = dateToStringDateTime()
         const modulation = data.data.modulation
@@ -299,27 +373,31 @@ export default {
       }
       return data
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getOpenThermState error:', error)
       throw error
     }
   },
 
   async getConf({ commit, state }, section) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'GET',
         `http://${state.activeDevice.ip}${API}conf`,
         { section },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
+      if (!guard()) return null
       if (data?.success) {
-        // Используем Vue.set или прямой доступ к объекту
-        // В зависимости от вашего store
         if (!state.state.conf) {
           state.state.conf = {}
         }
@@ -329,7 +407,9 @@ export default {
         throw new Error('No conf found for section ' + section)
       }
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('getConf error:', error)
       throw error
     }
@@ -337,22 +417,25 @@ export default {
 
   /** POST /api/settings **/
   async saveSetting({ commit, state }, { setting, values }) {
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'POST',
         `http://${state.activeDevice.ip}${API}settings`,
         { setting, values },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
-      if (data?.success) {
-        return data
-      }
-      return null
+      return guard() && data?.success ? data : null
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('saveSetting error:', error)
       return null
     }
@@ -360,31 +443,36 @@ export default {
 
   /** POST /api/switch **/
   async switchRelay({ commit, state }, { mode, index, level }) {
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'POST',
         `http://${state.activeDevice.ip}${API}switch`,
         { mode, index, level },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
-      if (data?.success) {
+      if (guard() && data?.success) {
         commit('updateRelayState', { index, state: level })
         return data
       }
       return null
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('switchRelay error:', error)
       return null
     }
   },
 
   /** POST /api/beep **/
-  async beep({ commit, state }, { ip, count, on_ms, off_ms }) {
-    if (state.loading) return false
+  async beep({ commit }, { ip, count, on_ms, off_ms }) {
     commit('setLoading', true)
 
     try {
@@ -409,36 +497,44 @@ export default {
   },
 
   async beepCurrent({ commit, state }, { count, on_ms, off_ms }) {
-    if (state.loading) return false
-    commit('setLoading', true)
+    if (!state.activeDevice?.ip) return null
 
+    const guard = deviceGuard(state)
     try {
       const data = await secureApiRequest(
         'POST',
         `http://${state.activeDevice.ip}${API}beep`,
         { count, on_ms, off_ms },
-        commit
+        commit,
+        undefined,
+        false,
+        guard
       )
 
-      if (data?.success) {
-        return data
-      }
-      return null
+      return guard() && data?.success ? data : null
     } catch (error) {
-      commit('setLoading', false)
+      if (guard()) {
+        commit('setLoading', false)
+      }
       console.error('beep error:', error)
       return null
     }
   },
 
   async getDeviceConfiguration({state, commit}){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const data = await secureApiRequest(
       'GET',
       `http://${state.activeDevice.ip}${API}configuration`,
       null,
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if (data?.success) {
+    if (guard() && data?.success) {
       commit('setDeviceConfiguration', data.data)
       return data
     }
@@ -446,13 +542,19 @@ export default {
   },
 
   async saveDeviceConfiguration({state, commit}, configuration){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const data = await secureApiRequest(
       'POST',
       `http://${state.activeDevice.ip}${API}configuration`,
       configuration,
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if (data?.success) {
+    if (guard() && data?.success) {
       commit('setDeviceConfiguration', configuration)
       return data
     }
@@ -460,28 +562,42 @@ export default {
   },
 
   async rebootDevice({state, commit}){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const data = await secureApiRequest(
       'GET',
       `http://${state.activeDevice.ip}${API}reboot`,
       null,
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    commit('setLoading', false)
-    commit('setReboot', true)
-    if (data?.success) {
+    if (guard()) {
+      commit('setLoading', false)
+      commit('setReboot', true)
+    }
+    if (guard() && data?.success) {
       return data
     }
     return null
   },
 
   async setScanModeRf433({state, commit}, mode){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const data = await secureApiRequest(
       'POST',
       `http://${state.activeDevice.ip}${API}rf/scan`,
       {mode},
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if (data?.success) {
+    if (guard() && data?.success) {
       commit('setScanModeRf433', mode)
       return data
     }
@@ -490,11 +606,19 @@ export default {
 
   /** AUTOMATIONS **/
   async getAutomations({state, commit}){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const data = await secureApiRequest(
       'GET',
       `http://${state.activeDevice.ip}${API}automations`,
-      commit
+      null,
+      commit,
+      undefined,
+      false,
+      guard
     )
+    if (!guard()) return null
     commit('setLoading', false)
     if (data?.success) {
       commit('setAutomations', data.data)
@@ -503,51 +627,76 @@ export default {
     return null
   },
   async addAutomation({state, dispatch, commit}, data){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const res = await secureApiRequest(
       'POST',
       `http://${state.activeDevice.ip}${API}automations`,
       data,
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if (res?.success) {
-      dispatch('getAutomations')
+    if (guard() && res?.success) {
+      await dispatch('getAutomations')
       return res
     }
     return null
   },
   async updateAutomation({state, dispatch, commit}, data){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const res = await secureApiRequest(
       'PUT',
       `http://${state.activeDevice.ip}${API}automations/${data.id}`,
       data,
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if (res?.success) {
-      dispatch('getAutomations')
+    if (guard() && res?.success) {
+      await dispatch('getAutomations')
       return res
     }
     return null
   },
   async deleteAutomation({state, dispatch, commit}, id){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const res = await secureApiRequest(
       'DELETE',
       `http://${state.activeDevice.ip}${API}automations/${id}`,
-      commit
+      null,
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if (res?.success) {
-      dispatch('getAutomations')
+    if (guard() && res?.success) {
+      await dispatch('getAutomations')
       return res
     }
     return null
   },
   async trustPairGenerate({state,commit}){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const res = await secureApiRequest(
       'POST',
       `http://${state.activeDevice.ip}${API}trust/pair/generate`,
       {},
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if (res?.success) {
+    if (guard() && res?.success) {
       commit('setPairCode', res.data.pair)
       // TODO store code res.data.expires_in
       return res
@@ -562,6 +711,8 @@ export default {
    */
   async trustPairConsume({state, commit, dispatch}, {device, code}){
     if (!device?.ip || !code) return null
+
+    const guard = deviceGuard(state)
     const res = await secureApiRequest(
       'POST',
       `http://${device.ip}${API}trust/pair/consume`,
@@ -569,24 +720,31 @@ export default {
         pair: code,
         ip: state.activeDevice?.ip || undefined
       },
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if (res?.success) {
+    if (guard() && res?.success) {
       await dispatch('trustPairsGet')
       return res
     }
     return null
   },
   async trustPairsGet({commit,state}){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const res = await secureApiRequest(
       'GET',
       `http://${state.activeDevice.ip}${API}trust/pairs`,
       null,
       commit,
       undefined,
-      true
+      true,
+      guard
     )
-    if(res?.success) {
+    if(guard() && res?.success) {
       commit('setPairs', res.data)
       return res
     }
@@ -639,6 +797,9 @@ export default {
    * @returns {Promise<*>}
    */
   async setPairPermissions({commit,state}, {device, permissions}){
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
     const res = await secureApiRequest(
       'PUT',
       `http://${state.activeDevice.ip}${API}trust/peer`,
@@ -647,9 +808,12 @@ export default {
         name: device.name,
         permissions
       },
-      commit
+      commit,
+      undefined,
+      false,
+      guard
     )
-    if(res?.success) {
+    if(guard() && res?.success) {
       commit('addPair',res.data)
       return res
     }

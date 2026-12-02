@@ -1,3 +1,5 @@
+import {createChartsState, createConfState, createSensorDataState} from './device_state.js'
+
 export default {
   authenticated:false,
   // true, когда попытка авторизации завершилась (успех или провал).
@@ -16,6 +18,9 @@ export default {
   sidebarRail:localStorage.getItem('sidebarRail') !== null ? localStorage.getItem('sidebarRail') : true,
   scanMode: false,
   activeDevice: null,
+  // Increments on every active device change. Async responses started for a
+  // previous device must not commit their data into the new device state.
+  deviceEpoch: 0,
   addDevice: null,
   deviceRequestError: false,
   deviceConfiguration: null,
@@ -27,74 +32,11 @@ export default {
 
   state: {
     info: null,           // /api/systeminfo
-    conf: {
-      adc: null,          // конфигурация ADC
-      ntc: null,          // конфигурация NTC
-      dio:null,
-      inputs: [],
-      outputs: [],
-      opencollectors:[],
-      onewire: null,      // конфигурация OneWire
-      rf433: null         // конфигурация RF433
-    },
-    sensorData: {
-      opentherm: null,     // данные с POST /api/state {capability: "opentherm"}
-      ai1: {
-        state: {
-          value: null
-        },
-        history: {
-          name: null,
-          timestamps: [],
-          values: []
-        }
-      },
-      ai2: {
-        state: {
-          value: null
-        },
-        history: {
-          name: null,
-          timestamps: [],
-          values: []
-        }
-      },
-      ntc1: {
-        state: {
-          value: null
-        },
-        history: {
-          name: null,
-          timestamps: [],
-          values: []
-        }
-      },
-      ntc2: {
-        state: {
-          value: null
-        },
-        history: {
-          name: null,
-          timestamps: [],
-          values: []
-        }
-      }
-    }
+    conf: createConfState(),        // конфигурации /api/conf
+    sensorData: createSensorDataState() // данные POST /api/state
   },
 
-  charts: {
-    time: [],             // общий массив времени для adc/ntc
-    adc1: [],             // значение ADC канал 0
-    adc2: [],             // значение ADC канал 1
-    ntc1: [],             // значение NTC канал 0
-    ntc2: [],             // значение NTC канал 1
-    timeOw: [],           // массив времени для onewire
-    ow: [],               // массив серий датчиков onewire
-    opentherm: {
-      modulation: [],     // [(time, value), ...]
-      temperature: []     // температура котла
-    }
-  },
+  charts: createChartsState(),
 
   version: null,
   refreshInterval: 10000
