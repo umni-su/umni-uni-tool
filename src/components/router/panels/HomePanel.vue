@@ -22,6 +22,9 @@ export default {
     }
   },
   watch: {
+    '$store.state.refreshTick'() {
+      this.getSystemInfo()
+    },
     async interval() {
       clearInterval(this.handler)
       this.handler = setInterval(async () => {

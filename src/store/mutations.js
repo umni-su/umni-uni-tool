@@ -85,6 +85,10 @@ export default {
   setDebug(state, debug) {
     state.debug = debug
   },
+  requestRefresh(state) {
+    state.refreshTick += 1
+  },
+
   setRefreshInterval(state, interval) {
     state.refreshInterval = interval
   },

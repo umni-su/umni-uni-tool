@@ -16,6 +16,11 @@ export default {
       return this.$store.getters['getAutomations']
     }
   },
+  watch: {
+    '$store.state.refreshTick'() {
+      this.getAutomations()
+    }
+  },
   async created() {
     await this.getAutomations();
   },

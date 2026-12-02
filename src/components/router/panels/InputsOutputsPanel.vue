@@ -29,6 +29,9 @@ export default {
 
   },
   watch:{
+    '$store.state.refreshTick'() {
+      this.getData()
+    },
 
   },
   async created(){

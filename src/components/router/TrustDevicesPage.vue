@@ -9,6 +9,11 @@ export default {
       return this.$store.getters['getPairs']
     }
   },
+  watch: {
+    '$store.state.refreshTick'() {
+      this.$store.dispatch('trustPairsGet')
+    }
+  },
   async mounted() {
     await this.getTrustDevices()
   },

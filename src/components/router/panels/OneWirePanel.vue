@@ -37,6 +37,10 @@ export default {
     },
   },
   watch: {
+    async '$store.state.refreshTick'() {
+      await this.getConf()
+      await this.getState()
+    },
     lastMessage(v){
       if(v?.data?.capability === 'onewire' && this.fromThisDevice){
         const sn = v?.data?.serial

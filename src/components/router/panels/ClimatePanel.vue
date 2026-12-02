@@ -151,6 +151,9 @@ export default {
     }
   },
   watch: {
+    '$store.state.refreshTick'() {
+      this.getState()
+    },
     async interval() {
       clearInterval(this.handler)
     },

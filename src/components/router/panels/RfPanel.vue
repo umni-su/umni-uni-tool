@@ -38,6 +38,9 @@ export default {
     }
   },
   watch: {
+    '$store.state.refreshTick'() {
+      this.getState()
+    },
     lastMessage:{
       deep: true,
       handler(v) {

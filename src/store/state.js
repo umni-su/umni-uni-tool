@@ -39,5 +39,6 @@ export default {
   charts: createChartsState(),
 
   version: null,
-  refreshInterval: 10000
+  refreshInterval: 10000,
+  refreshTick: 0
 }

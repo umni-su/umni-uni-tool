@@ -29,6 +29,9 @@ export default {
     devicesFromScan(){
       return this.devices.filter(device => device.fromScan)
     },
+    isLoading(){
+      return this.$store.getters['isLoading']
+    },
     activeDevice(){
       return this.$store.getters['getActiveDevice'];
     },
@@ -146,6 +149,17 @@ export default {
             :width="35"
             :height="35"
           />
+          <VBtn
+            v-if="!emptyToken"
+            v-tooltip="$t('The device is protected by a token')"
+            size="x-small"
+            rounded="pill"
+            variant="flat"
+            density="comfortable"
+            color="green"
+            class="position-absolute top-0 right-0 opacity-70 mt-1"
+            icon="mdi-shield-check"
+          />
         </VAppBarNavIcon>
         <VBtn
           v-if="mobile"
@@ -174,19 +188,19 @@ export default {
         </div>
       </template>
       <template #append>
-        <VIcon
-          v-if="!emptyToken"
-          v-tooltip="$t('The device is protected by a token')"
-          readonly
-          class="mr-2 opacity-70"
-          icon="mdi-shield-check"
+        <VBtn
+          v-if="hasDevice && systemInfo"
+          :loading="isLoading"
+          icon="mdi-refresh"
+          color="default"
+          density="comfortable"
+          class="mr-2"
+          variant="plain"
+          @click="$store.commit('requestRefresh')"
         />
         <ThemeSwitcher
           variant="plain"
-          class="mx-2"
-          density="comfortable"
-        />
-        <DebugSwitcher
+          class="mr-2"
           density="comfortable"
         />
       </template>

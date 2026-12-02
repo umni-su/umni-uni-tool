@@ -41,6 +41,11 @@ export default {
     }
   },
   watch: {
+    async '$store.state.refreshTick'() {
+      await this.getNtcConfig()
+      await this.getAiConfig()
+      await this.getState()
+    },
 
   },
   async mounted() {

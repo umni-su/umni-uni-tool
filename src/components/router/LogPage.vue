@@ -18,6 +18,11 @@ export default {
       return this.logs.lines ?? []
     }
   },
+  watch: {
+    '$store.state.refreshTick'() {
+      this.getLogs()
+    }
+  },
   async mounted(){
     await this.getLogs()
   },
@@ -39,14 +44,70 @@ export default {
     max-width="1200"
   >
     <VCard>
-      <template #append>
-        <VBtn
-          variant="plain"
-          color="default"
-          density="comfortable"
-          icon="mdi-reload"
-          @click="getLogs"
-        />
+      <template #subtitle>
+        <VContainer
+          fluid
+          class="mx-n4"
+        >
+          <VRow>
+            <VCol>
+              <VBtnToggle
+                v-model="level"
+                variant="outlined"
+                rounded="default"
+                border="default"
+                divided
+                size="small"
+                density="comfortable"
+                @update:model-value="getLogs"
+              >
+                <VBtn
+                  rounded="default"
+                  value="I"
+                  text="I"
+                />
+                <VBtn
+                  rounded="default"
+                  value="W"
+                  text="W"
+                />
+                <VBtn
+                  rounded="default"
+                  value="E"
+                  text="E"
+                />
+              </VBtnToggle>
+            </VCol>
+            <VCol>
+              <VBtnToggle
+                v-model="lines"
+                variant="outlined"
+                rounded="default"
+                border="default"
+                divided
+                size="small"
+                density="comfortable"
+                @update:model-value="getLogs"
+              >
+                <VBtn
+                  rounded="default"
+                  :value="50"
+                  text="50"
+                />
+                <VBtn
+                  rounded="default"
+                  :value="100"
+                  text="100"
+                />
+                <VBtn
+                  rounded="default"
+                  :value="250"
+                  text="250"
+                />
+              </VBtnToggle>
+            </VCol>
+          </VRow>
+        </VContainer>
       </template>
       <template #title>
         {{ $t('Logs') }}
