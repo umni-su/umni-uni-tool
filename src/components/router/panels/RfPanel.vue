@@ -25,13 +25,22 @@ export default {
     },
     progress(){
       return this.totalScanSeconds * 100 / 15
+    },
+    activeDevice(){
+      return this.$store.getters['getActiveDevice'];
+    },
+    activeDeviceHostname(){
+      return this.activeDevice?.hostname?.replace(/\.local\.?$/, '')
+    },
+    fromThisDevice(){
+      return this.lastMessage?.data?.device === this.activeDeviceHostname
     }
   },
   watch: {
     lastMessage:{
       deep: true,
       handler(v) {
-        if(v?.data?.event === 'rf433_scan'){
+        if(v?.data?.event === 'rf433_scan' && this.fromThisDevice){
           const existing = this.scanList.findIndex(d=>{
             return d.identifier === v.data.data.identifier
           })

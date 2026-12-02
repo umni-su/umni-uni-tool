@@ -9,6 +9,7 @@ import {storage as deviceStorage} from '@/store/devices/device_store.js';
 import AddDeviceModal from '@/components/AddDeviceModal.vue';
 import DeviceDiscoveryModal from '@/components/chunks/DeviceDiscoveryModal.vue';
 import ErrorPage from '@/components/pages/ErrorPage.vue';
+import {invoke} from '@tauri-apps/api/core';
 export default {
   name: 'App',
   components: {
@@ -119,8 +120,9 @@ export default {
     }
     this.$store.dispatch('syslog/closeSyslog')
   },
-  created() {
+  async created() {
     this.visible = true
+    await invoke('start_mdns_discovery')
   },
   methods: {
     async getSystemInfo() {

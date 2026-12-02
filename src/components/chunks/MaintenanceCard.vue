@@ -14,7 +14,6 @@ export default {
     }
   },
   computed: {
-    //{ "id": 1781955744655, "data": { "data": { "progress": 100 }, "event": "fw_update" }, "timestamp": "20.06.2026, 14:42:24" }
     lastMessage(){
       return this.$store.getters['syslog/lastMessage']
     },
@@ -23,13 +22,22 @@ export default {
     },
     canUpload(){
       return this.size?.val < 1.9 && this.size?.sizes === 'Mb' && this.file?.name?.startsWith('umni-')
+    },
+    activeDevice(){
+      return this.$store.getters['getActiveDevice'];
+    },
+    activeDeviceHostname(){
+      return this.lastMessage?.hostname?.replace(/\.local\.?$/, '')
+    },
+    fromThisDevice(){
+      return this.lastMessage?.data?.device === this.activeDeviceHostname
     }
   },
   watch:{
     lastMessage:{
       deep: true,
       handler(v){
-        if(v?.data?.event === 'fw_update'){
+        if(v?.data?.event === 'fw_update' && this.fromThisDevice){
           this.message = this.lastMessage.data?.data
         }
       }
@@ -61,7 +69,12 @@ export default {
       })
       if(ok){
         this.loading = true
-        await this.$store.dispatch('flashDevice', this.file)
+        await this.$store.dispatch('flashDevice', this.file).catch(e=>{
+          this.$store.commit('error', e)
+        }).finally(()=>{
+          this.loading = false
+          this.progress = 0
+        })
       }
 
     }

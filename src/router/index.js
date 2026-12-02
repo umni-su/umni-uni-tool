@@ -10,6 +10,7 @@ import AnalogSensorsPanel from '@/components/router/panels/AnalogSensorsPanel.vu
 import DevicesPage from '@/components/router/DevicesPage.vue';
 import AutomationsPage from '@/components/router/AutomationsPage.vue';
 import TrustDevicesPage from '@/components/router/TrustDevicesPage.vue';
+import LogPage from '@/components/router/LogPage.vue';
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -68,6 +69,11 @@ const router = createRouter({
       path: '/settings',
       name: 'settings',
       component: SettingsPage
+    },
+    {
+      path: '/logs',
+      name: 'logs',
+      component: LogPage
     },
 
   ],

@@ -43,6 +43,7 @@ export default {
         peer: null,
       },
       baseAutomation: {
+        active: true,
         if: {
           type: 'any',
           rules:[
@@ -205,6 +206,11 @@ export default {
     :title="$t('Automation')"
   >
     <VSheet class="text-center">
+      <VSwitch
+        v-model="automation.active"
+        color="primary"
+        :label="$t('Active')"
+      />
       <VBtnToggle
         v-model="automation.if.type"
         class="mb-4"

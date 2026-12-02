@@ -1,113 +1,7 @@
 import dateToStringDateTime from '@/helpers/dateToStringDateTime.js'
 import {invoke} from '@tauri-apps/api/core';
 import {storage} from '@/store/devices/device_store.js';
-
-// Базовые настройки (axios больше не нужен)
-const API = '/api/'
-
-// Извлекаем host (IP) из URL устройства
-function hostOf(url) {
-  try {
-    return new URL(url).hostname
-  } catch {
-    return null
-  }
-}
-
-// Использовать admin-HMAC вместо Bearer (Bearer остаётся при USE_HMAC = false)
-const USE_HMAC = true
-const ADMIN_ID = 'admin'
-
-// Подбираем токен устройства по его IP/хостнейму
-async function tokenFor(url) {
-  const host = hostOf(url)
-  if (!host) return null
-  try {
-    const devices = await storage.loadSavedDevices()
-    const device = devices.find(d => d.ip === host || d.hostname === host)
-    return device?.token || null
-  } catch (e) {
-    console.error('tokenFor error:', e)
-    return null
-  }
-}
-
-// Поля авторизации для invoke: HMAC-ключ либо Bearer-заголовок
-async function authFields(url) {
-  const token = await tokenFor(url)
-  if (!token) return {}
-  if (USE_HMAC) return { hmacKey: token, hmacId: ADMIN_ID }
-  return { headers: { Authorization: `Bearer ${token}` } }
-}
-
-/**
- *
- * @param method
- * @param url
- * @param body
- * @param commit
- * @param headers
- * @param silent Not raise connection error
- * @returns {Promise<unknown>}
- */
-async function secureApiRequest(
-  method,
-  url,
-  body = null,
-  commit = null,
-  headers = undefined,
-  silent= false) {
-  if(commit){
-    commit('setLoading', true)
-    commit('deviceRequestErrorOff')
-    commit('resetAppError')
-  }
-  try {
-    // Авторизация: явно переданные заголовки или HMAC/Bearer по IP устройства из URL
-    const auth = headers === undefined ? await authFields(url) : { headers }
-    // Rust-команда сама вернет готовый объект, если ответ — JSON
-    // Если произойдет сетевая ошибка или IP запрещен — выкинет exception
-    const res = await invoke('secure_request', {
-      payload: { url, method, body, ...auth }
-    })
-    if(res.error === 'Unauthorized') {
-      const unAuthError  = new Error(res.error)
-      unAuthError.status = 401
-      unAuthError.message = res.error
-      if(commit) {
-        commit('setAuthenticated', false)
-      }
-      throw unAuthError
-    }
-    if(res.success){
-      if(commit) {
-        commit('setAuthenticated', true)
-      }
-    }
-    return res
-  } catch (error) {
-    // 401 не оборачиваем: выше (LoginPage) важно отличить его от сетевой ошибки
-    if(error?.status === 401) {
-      throw error
-    }
-
-    const customError = new Error(error)
-    customError.code = 500
-    customError.message = error.message
-    console.error(`Secure Request Error [${method}]:`, error)
-    if(commit){
-      if(! silent){
-        commit('setAppError', customError)
-        commit('deviceRequestErrorOn')
-      }
-    }
-    throw customError
-  } finally {
-    if(commit){
-      commit('setLoading', false)
-    }
-  }
-}
+import {API,authFields, secureApiRequest} from '@/helpers/api.js';
 
 async function uploadFirmware(url, file, commit = null) {
   if (commit) {
@@ -146,7 +40,11 @@ export default {
     commit('setLoading', true)
 
     try {
-      const data = await secureApiRequest('GET',`http://${state.activeDevice.ip}${API}systeminfo`, null, commit)
+      const data = await secureApiRequest(
+        'GET',
+        `http://${state.activeDevice.ip}${API}systeminfo`,
+        null,
+        commit)
 
       if (data.success) {
         commit('setSystemInfo', data.data)

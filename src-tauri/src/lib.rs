@@ -47,6 +47,97 @@ fn parse_syslog_packet(packet: &str) -> Option<(String, String, Value)> {
     Some((hostname, tag, data))
 }
 
+fn canonical_json(value: &Value) -> String {
+    match value {
+        Value::Null => "null".to_string(),
+        Value::Bool(b) => if *b { "true".to_string() } else { "false".to_string() },
+        Value::Number(n) => n.to_string(),
+        Value::String(s) => serde_json::to_string(s).unwrap_or_else(|_| "\"\"".to_string()),
+        Value::Array(arr) => {
+            let mut out = String::from("[");
+            for (i, v) in arr.iter().enumerate() {
+                if i > 0 { out.push(','); }
+                out.push_str(&canonical_json(v));
+            }
+            out.push(']');
+            out
+        }
+        Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            let mut out = String::from("{");
+            for (i, k) in keys.iter().enumerate() {
+                if i > 0 { out.push(','); }
+                out.push_str(&serde_json::to_string(k).unwrap_or_else(|_| "\"\"".to_string()));
+                out.push(':');
+                if let Some(v) = map.get(*k) {
+                    out.push_str(&canonical_json(v));
+                } else {
+                    out.push_str("null");
+                }
+            }
+            out.push('}');
+            out
+        }
+    }
+}
+
+fn verify_syslog_hmac(data: &Value, token: &str, replay_cache: &mut HashMap<String, u64>) -> Result<(), String> {
+    use hmac::{Hmac, Mac};
+    use sha2::Sha256;
+    type HmacSha256 = Hmac<Sha256>;
+
+    let obj = data.as_object().ok_or("signed syslog payload must be an object")?;
+    let v = obj.get("v").and_then(|v| v.as_i64()).ok_or("missing v")?;
+    let alg = obj.get("alg").and_then(|v| v.as_str()).ok_or("missing alg")?;
+    let ctx = obj.get("ctx").and_then(|v| v.as_str()).ok_or("missing ctx")?;
+    let device = obj.get("device").and_then(|v| v.as_str()).ok_or("missing device")?;
+    let ts = obj
+        .get("ts")
+        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok())))
+        .ok_or("missing ts")?;
+    let nonce = obj.get("nonce").and_then(|v| v.as_str()).ok_or("missing nonce")?;
+    let event = obj.get("event").and_then(|v| v.as_str()).ok_or("missing event")?;
+    let sig = obj.get("sig").and_then(|v| v.as_str()).ok_or("missing sig")?;
+    if v != 1 || alg != "HS256" || ctx != "umni.syslog.v1" {
+        return Err("unsupported signed syslog envelope".into());
+    }
+    if event.is_empty() || nonce.is_empty() || device.is_empty() {
+        return Err("invalid signed syslog envelope fields".into());
+    }
+
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_millis() as u64;
+    const MAX_SKEW_MS: u64 = 120_000;
+    if ts + MAX_SKEW_MS < now_ms || ts > now_ms + MAX_SKEW_MS {
+        return Err("signed syslog timestamp outside allowed window".into());
+    }
+
+    replay_cache.retain(|_, seen_ts| now_ms.saturating_sub(*seen_ts) <= MAX_SKEW_MS * 2);
+    let replay_key = format!("{}:{}", device, nonce);
+    if replay_cache.contains_key(&replay_key) {
+        return Err("replayed syslog nonce".into());
+    }
+
+    let mut unsigned = obj.clone();
+    unsigned.remove("sig");
+    let canonical = canonical_json(&Value::Object(unsigned));
+
+    let sig_bytes = hex::decode(sig).map_err(|_| "invalid sig hex".to_string())?;
+    let mut mac = HmacSha256::new_from_slice(token.as_bytes()).map_err(|_| "invalid hmac key".to_string())?;
+    mac.update(canonical.as_bytes());
+    mac.verify_slice(&sig_bytes).map_err(|_| "invalid syslog signature".to_string())?;
+
+    replay_cache.insert(replay_key, ts);
+    Ok(())
+}
+
+fn is_signed_syslog_envelope(data: &Value) -> bool {
+    data.get("sig").is_some() && data.get("alg").is_some() && data.get("v").is_some()
+}
+
 // Middleware: проверяет, является ли хост локальным IP (192.168.x.x, 10.x.x.x и т.д.)
 fn is_private_ip(host: &str) -> bool {
     if let Ok(ip) = host.parse::<IpAddr>() {
@@ -314,6 +405,7 @@ fn start_mdns_discovery(app: tauri::AppHandle, state: State<'_, MdnsState>) -> R
 /// Запускает syslog UDP-листенер на указанном порту.
 /// Порт приходит из store фронтенда (там же хранится между перезапусками).
 /// Если списки устройств пусты — пакеты принимаются от всех (для первого запуска).
+/// device_tokens: map hostname/ip -> webserver token; если токен есть, событие должно быть подписано.
 #[tauri::command]
 fn start_syslog_listener(
     app: AppHandle,
@@ -321,6 +413,7 @@ fn start_syslog_listener(
     port: u16,
     allowed_hosts: Option<Vec<String>>,
     allowed_ips: Option<Vec<String>>,
+    device_tokens: Option<HashMap<String, String>>,
 ) -> Result<(), String> {
     if port == 0 {
         return Err("Syslog port must be in 1..=65535".into());
@@ -352,6 +445,11 @@ fn start_syslog_listener(
         .into_iter()
         .filter(|s| !s.is_empty())
         .collect();
+    let device_tokens: HashMap<String, String> = device_tokens
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(k, v)| !k.is_empty() && !v.is_empty())
+        .collect();
     let filter_enabled = !allowed_hosts.is_empty() || !allowed_ips.is_empty();
 
     let stop = Arc::new(AtomicBool::new(false));
@@ -359,7 +457,8 @@ fn start_syslog_listener(
     let app_thread = app.clone();
 
     let handle = std::thread::spawn(move || {
-        let mut buf = [0u8; 2048];
+        let mut buf = [0u8; 4096];
+        let mut replay_cache: HashMap<String, u64> = HashMap::new();
         let _ = app_thread.emit("syslog-status", "listening");
 
         while !stop_thread.load(Ordering::SeqCst) {
@@ -390,6 +489,36 @@ fn start_syslog_listener(
                 continue;
             }
 
+            let token = device_tokens
+                .get(&hostname)
+                .or_else(|| device_tokens.get(&source_ip));
+
+            let (event, payload_data, verified) = if is_signed_syslog_envelope(&data) {
+                let Some(token) = token else {
+                    continue;
+                };
+                if let Err(e) = verify_syslog_hmac(&data, token, &mut replay_cache) {
+                    let _ = app_thread.emit("syslog-status", format!("auth_drop: {} {}", hostname, e));
+                    continue;
+                }
+                let event = data
+                    .get("event")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(&tag)
+                    .to_string();
+                let payload_data = data.get("data").cloned().unwrap_or(Value::Null);
+                (event, payload_data, true)
+            } else {
+                if token.is_some() {
+                    let _ = app_thread.emit(
+                        "syslog-status",
+                        format!("auth_drop: {} unsigned while token configured", hostname),
+                    );
+                    continue;
+                }
+                (tag.clone(), data, false)
+            };
+
             // TODO: место под уведомления здесь (tauri-plugin-notification уже подключён).
             // let _ = tauri_plugin_notification::NotificationExt::notification(...)
             //     .title(&format!("{}: {}", hostname, tag))
@@ -397,12 +526,13 @@ fn start_syslog_listener(
             //     .show();
 
             let payload = json!({
-                "event": tag,
+                "event": event,
                 "transport": "syslog",
                 "tag": tag,
                 "hostname": hostname,
                 "sourceIp": source_ip,
-                "data": data
+                "data": payload_data,
+                "verified": verified
             });
 
             let _ = app_thread.emit("syslog-data", payload);

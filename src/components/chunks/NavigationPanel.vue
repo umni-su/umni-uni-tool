@@ -97,6 +97,11 @@ export default {
         :to="{name: 'settings'}"
         :title="$t('Settings')"
       />
+      <VListItem
+        prepend-icon="mdi-list-box-outline"
+        :to="{name: 'logs'}"
+        :title="$t('Logs')"
+      />
 
       <DebugSwitcher
         as-list-item

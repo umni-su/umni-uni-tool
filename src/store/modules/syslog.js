@@ -23,12 +23,20 @@ async function startListener({state, commit}) {
     .map(d => d.hostname?.replace(/\.local\.?$/, ''))
     .filter(Boolean)
   const allowedIps = devices.map(d => d.ip).filter(Boolean)
+  const deviceTokens = {}
+  for (const d of devices) {
+    if (!d?.token) continue
+    const host = d.hostname?.replace(/\.local\.?$/, '')
+    if (host) deviceTokens[host] = d.token
+    if (d.ip) deviceTokens[d.ip] = d.token
+  }
 
   try {
     await invoke('start_syslog_listener', {
       port: state.port,
       allowedHosts,
       allowedIps,
+      deviceTokens,
     })
     commit('setStarted', true)
   } catch (error) {
