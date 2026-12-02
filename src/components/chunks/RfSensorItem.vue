@@ -2,6 +2,7 @@
 import RfSensorState from '@/components/chunks/RfSensorState.vue';
 import ModalDialog from '@/components/chunks/ModalDialog.vue';
 import RfSensorTypeSelect from '@/components/chunks/RfSensorTypeSelect.vue';
+import {messageHostname} from '@/helpers/syslog.js';
 
 export default {
   name: 'RfSensorItem',
@@ -27,7 +28,7 @@ export default {
       return this.$store.getters['getActiveDevice']?.hostname?.replace(/\.local\.?$/, '')
     },
     fromThisDevice(){
-      return this.lastMessage?.data?.device === this.activeDeviceHostname
+      return !!this.activeDeviceHostname && messageHostname(this.lastMessage) === this.activeDeviceHostname
     },
     // 1 - movement sensor
     // 2 - door sensor
@@ -72,7 +73,7 @@ export default {
     lastMessage: {
       deep: true,
       handler(v) {
-        if(v?.data?.data.capability === 'rf433' && this.fromThisDevice){
+        if(v?.data?.data?.capability === 'rf433' && this.fromThisDevice){
           const newState = v?.data?.data?.value ?? 0
           this.$store.commit('addRf433Sensor', {
             serial: v?.data?.data?.serial ,

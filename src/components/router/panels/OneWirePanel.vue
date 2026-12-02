@@ -2,6 +2,7 @@
 
 import HistoryChartItem from '@/components/chunks/HistoryChartItem.vue';
 import ModalDialog from '@/components/chunks/ModalDialog.vue';
+import {payloadHostname} from '@/helpers/syslog.js';
 
 export default {
   name: 'OneWirePanel',
@@ -32,7 +33,7 @@ export default {
       return this.$store.getters['getActiveDevice']?.hostname?.replace(/\.local\.?$/, '')
     },
     fromThisDevice(){
-      return this.lastMessage?.device === this.activeDeviceHostname
+      return !!this.activeDeviceHostname && payloadHostname(this.lastMessage) === this.activeDeviceHostname
     },
   },
   watch: {

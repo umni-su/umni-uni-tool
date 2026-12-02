@@ -1,6 +1,7 @@
 <script>
 import formatBytes from '@/helpers/formatBytes.js';
 import ConfirmationDialog from '@/components/chunks/ConfirmationDialog.vue';
+import {messageHostname} from '@/helpers/syslog.js';
 
 export default {
   name: 'MaintenanceCard',
@@ -30,7 +31,7 @@ export default {
       return this.activeDevice?.hostname?.replace(/\.local\.?$/, '')
     },
     fromThisDevice(){
-      return this.lastMessage?.data?.device === this.activeDeviceHostname
+      return !!this.activeDeviceHostname && messageHostname(this.lastMessage) === this.activeDeviceHostname
     }
   },
   watch:{

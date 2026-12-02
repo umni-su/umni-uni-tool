@@ -1,6 +1,7 @@
 <script>
 import DebugCard from '@/components/chunks/DebugCard.vue';
 import OutputPort from '@/components/chunks/OutputPort.vue';
+import {payloadHostname} from '@/helpers/syslog.js';
 
 export default {
   name: 'OpenollectorsPanel',
@@ -16,7 +17,7 @@ export default {
       return this.$store.getters['getActiveDevice']?.hostname?.replace(/\.local\.?$/, '')
     },
     fromThisDevice(){
-      return this.lastMessage?.device === this.activeDeviceHostname
+      return !!this.activeDeviceHostname && payloadHostname(this.lastMessage) === this.activeDeviceHostname
     }
   },
   watch:{

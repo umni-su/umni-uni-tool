@@ -1,6 +1,7 @@
 <script>
 import DebugCard from '@/components/chunks/DebugCard.vue';
 import OutputPort from '@/components/chunks/OutputPort.vue';
+import {payloadHostname} from '@/helpers/syslog.js';
 
 export default {
   name: 'RelaysPanel',
@@ -19,14 +20,14 @@ export default {
       return this.activeDevice?.hostname?.replace(/\.local\.?$/, '')
     },
     fromThisDevice(){
-      return this.lastMessage?.data?.device === this.activeDeviceHostname
+      return !!this.activeDeviceHostname && payloadHostname(this.lastMessage) === this.activeDeviceHostname
     }
   },
   watch:{
     lastMessage:{
       deep: true,
       handler(v){
-        if(v.data.capability === 'outputs' && this.fromThisDevice){
+        if(v?.data?.capability === 'outputs' && this.fromThisDevice){
           try {
             const index = parseInt(v.data.identifier.replace('out',''));
             const value = typeof v.data.value === 'boolean' ? v.data.value : v.data.value === 1;

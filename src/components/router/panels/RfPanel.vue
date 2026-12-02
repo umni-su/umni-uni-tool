@@ -2,6 +2,7 @@
 import RfSensorItem from '@/components/chunks/RfSensorItem.vue';
 import ModalDialog from '@/components/chunks/ModalDialog.vue';
 import RfSensorState from '@/components/chunks/RfSensorState.vue';
+import {messageHostname} from '@/helpers/syslog.js';
 
 export default {
   name: 'RfPanel',
@@ -33,7 +34,7 @@ export default {
       return this.activeDevice?.hostname?.replace(/\.local\.?$/, '')
     },
     fromThisDevice(){
-      return this.lastMessage?.data?.device === this.activeDeviceHostname
+      return !!this.activeDeviceHostname && messageHostname(this.lastMessage) === this.activeDeviceHostname
     }
   },
   watch: {
