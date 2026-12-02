@@ -28,10 +28,16 @@ export default {
     lastMessage(){
       return this.$store.getters['syslog/lastMessagePayload']
     },
+    activeDeviceHostname(){
+      return this.$store.getters['getActiveDevice']?.hostname?.replace(/\.local\.?$/, '')
+    },
+    fromThisDevice(){
+      return this.lastMessage?.device === this.activeDeviceHostname
+    },
   },
   watch: {
     lastMessage(v){
-      if(v?.data?.capability === 'onewire'){
+      if(v?.data?.capability === 'onewire' && this.fromThisDevice){
         const sn = v?.data?.serial
         const ts = v?.data?.timestamp
         const val = v?.data?.value

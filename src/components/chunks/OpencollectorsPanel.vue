@@ -11,13 +11,19 @@ export default {
     },
     lastMessage(){
       return this.$store.getters['syslog/lastMessagePayload'];
+    },
+    activeDeviceHostname(){
+      return this.$store.getters['getActiveDevice']?.hostname?.replace(/\.local\.?$/, '')
+    },
+    fromThisDevice(){
+      return this.lastMessage?.device === this.activeDeviceHostname
     }
   },
   watch:{
     lastMessage:{
       deep: true,
       handler(v){
-        if(v.data.capability === 'oc'){
+        if(v?.data?.capability === 'oc' && this.fromThisDevice){
           try {
             const index = parseInt(v.data.identifier.replace('oc',''));
             const value = typeof v.data.value === 'boolean' ? v.data.value : v.data.value === 1;

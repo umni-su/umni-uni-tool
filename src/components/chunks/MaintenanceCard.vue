@@ -27,7 +27,7 @@ export default {
       return this.$store.getters['getActiveDevice'];
     },
     activeDeviceHostname(){
-      return this.lastMessage?.hostname?.replace(/\.local\.?$/, '')
+      return this.activeDevice?.hostname?.replace(/\.local\.?$/, '')
     },
     fromThisDevice(){
       return this.lastMessage?.data?.device === this.activeDeviceHostname

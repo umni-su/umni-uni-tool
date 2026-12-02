@@ -23,6 +23,12 @@ export default {
     lastMessage(){
       return this.$store.getters['syslog/lastMessage']
     },
+    activeDeviceHostname(){
+      return this.$store.getters['getActiveDevice']?.hostname?.replace(/\.local\.?$/, '')
+    },
+    fromThisDevice(){
+      return this.lastMessage?.data?.device === this.activeDeviceHostname
+    },
     // 1 - movement sensor
     // 2 - door sensor
     // 3 - water leak sensor
@@ -66,7 +72,7 @@ export default {
     lastMessage: {
       deep: true,
       handler(v) {
-        if(v?.data?.data.capability === 'rf433'){
+        if(v?.data?.data.capability === 'rf433' && this.fromThisDevice){
           const newState = v?.data?.data?.value ?? 0
           this.$store.commit('addRf433Sensor', {
             serial: v?.data?.data?.serial ,
