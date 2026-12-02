@@ -23,6 +23,7 @@ export default {
   data() {
     return {
       visible: false,
+      loading: false,
       unListenDevices: null
     }
   },
@@ -47,24 +48,39 @@ export default {
 
   watch:{
     activeDevice:{
-      async handler(val){
-        if(val !== null){
-          if (this.$route.path === '/') {
-            this.$router.push({name: 'home_panel'})
-          }
-          await this.$store.dispatch('syslog/initSyslog')
+      async handler(val, oldVal){
+        if (val === null) {
+          this.loading = false
+          return
+        }
+        // Title/token updates of the same device do not require a full reload.
+        if (val.hostname === oldVal?.hostname) return
 
-          this.loading = true
-          try {
-            const res = await this.getSystemInfo()
-            // false — запрос не выполнялся (уже идёт другой), не оставляем UI в подвешенном состоянии
-            if(res === false) {
-              this.$store.commit('setAuthenticated', false)
-            }
-          } catch {
-            this.$store.commit('setActiveDevice', null)
+        const epoch = this.$store.state.deviceEpoch
+        this.loading = true
+
+        try {
+          if (!this.$route.name || this.$route.path === '/') {
+            await this.$router.replace({name: 'home_panel'})
+          }
+
+          await this.$store.dispatch('syslog/initSyslog')
+          if (this.$store.state.deviceEpoch !== epoch) return
+
+          const res = await this.getSystemInfo()
+          if (this.$store.state.deviceEpoch !== epoch) return
+          if (res?.success) {
+            this.ensureSupportedRoute()
+          }
+        } catch (error) {
+          // Responses from a previously selected device must not affect the UI.
+          if (error?.stale || this.$store.state.deviceEpoch !== epoch) return
+          if (error?.status === 401) {
             this.$store.commit('setAuthenticated', false)
-          } finally {
+          }
+          // Network errors are already reported through appError.
+        } finally {
+          if (this.$store.state.deviceEpoch === epoch) {
             this.loading = false
           }
         }
@@ -81,7 +97,7 @@ export default {
       // проверять нечего — показываем экран токена/сканирования сразу
       this.$store.commit('setAuthenticated', false)
     }
-    this.$store.commit('setActiveDevice', activeDevice)
+    await this.$store.dispatch('selectActiveDevice', activeDevice)
   },
   async mounted() {
     // Слушатель mDNS живёт в App.vue, т.к. DefaultPage размонтирован на экране токена,
@@ -128,6 +144,25 @@ export default {
     async getSystemInfo() {
       return this.$store.dispatch('getSystemInfo')
     },
+
+    ensureSupportedRoute() {
+      const requiredCapabilities = {
+        climate_panel: ['opentherm'],
+        dio_panel: ['outputs', 'inputs', 'opencollectors'],
+        analog: ['ai1', 'ai2', 'ntc1', 'ntc2'],
+        rf_panel: ['rf433'],
+        one_wire_panel: ['onewire']
+      }
+
+      const required = requiredCapabilities[this.$route.name]
+      if (!required) return
+
+      const capabilities = this.$store.getters['getCapabilities'] || []
+      const supported = required.some(capability => capabilities.includes(capability))
+      if (!supported) {
+        this.$router.replace({name: 'home_panel'})
+      }
+    }
   }
 }
 </script>

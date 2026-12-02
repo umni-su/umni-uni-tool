@@ -24,7 +24,7 @@ export default {
     },
     filteredDevices(){
       return this.devices.filter(d=>{
-        return d.hostname !== this.activeDevice.hostname
+        return d.hostname !== this.activeDevice?.hostname
       })
     },
     code(){
@@ -46,6 +46,8 @@ export default {
   watch:{
     activeDevice(){
       this.bottom = false
+      this.openShare = false
+      this.loading = false
     },
     bottomNav(v){
       this.bottom = v

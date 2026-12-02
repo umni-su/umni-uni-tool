@@ -12,11 +12,8 @@ export default {
     }
   },
   computed: {
-    devices() {
-      return this.$store.getters['getDevices']
-    },
     activeDevice() {
-      return this.devices.find(device => device.active)
+      return this.$store.getters['getActiveDevice']
     },
     loading() {
       return this.saving || this.$store.getters['isLoading']
@@ -24,6 +21,12 @@ export default {
     theme() {
       return this.$store.getters['getTheme']
     },
+  },
+  watch: {
+    activeDevice() {
+      this.token = ''
+      this.error = ''
+    }
   },
   methods: {
     async submitToken(){

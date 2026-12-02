@@ -57,7 +57,7 @@ export default {
       }
     },
     async setActive(){
-      await this.$store.commit('setActiveDevice', this.device)
+      await this.$store.dispatch('selectActiveDevice', this.device)
       this.opened = false
     },
     async saveDeviceConfiguration(){

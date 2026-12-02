@@ -82,7 +82,7 @@ export default {
           }
         }
 
-        await this.$store.commit('setActiveDevice', { ...newDevice })
+        await this.$store.dispatch('selectActiveDevice', { ...newDevice })
         this.open = false
       }
     },

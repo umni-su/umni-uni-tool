@@ -14,14 +14,6 @@ export default {
   computed: {
     automations(){
       return this.$store.getters['getAutomations']
-    },
-    activeDevice(){
-      return this.$store.getters['getActiveDevice']
-    }
-  },
-  watch:{
-    async activeDevice(){
-      await this.getAutomations()
     }
   },
   async created() {

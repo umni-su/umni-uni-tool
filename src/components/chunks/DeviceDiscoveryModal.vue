@@ -37,8 +37,8 @@ export default {
     },
   },
   methods: {
-    setActiveDevice(device){
-      this.$store.commit('setActiveDevice', device)
+    async setActiveDevice(device){
+      await this.$store.dispatch('selectActiveDevice', device)
       this.$store.commit('setScanMode', false)
       this.opened = false
     },

@@ -11,19 +11,11 @@ export default {
     }
   },
   computed:{
-    activeDevice(){
-      return this.$store.getters['getActiveDevice']
-    },
     logs(){
       return this.$store.getters['logs/getLogs']
     },
     logLines(){
       return this.logs.lines ?? []
-    }
-  },
-  watch:{
-    async activeDevice(){
-      await this.getLogs()
     }
   },
   async mounted(){

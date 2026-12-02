@@ -23,7 +23,7 @@ export default {
     },
     onlineDevice(){
       return this.devices.find(device=>{
-        return device.hostname === this.activeDevice.hostname
+        return device.online && device.hostname === this.activeDevice?.hostname
       })
     }
   },

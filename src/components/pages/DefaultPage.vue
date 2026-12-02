@@ -6,13 +6,11 @@ import NavigationPanel from '@/components/chunks/NavigationPanel.vue';
 import RebootPage from '@/components/pages/RebootPage.vue';
 import DebugSwitcher from '@/components/chunks/DebugSwitcher.vue';
 import BottomMenu from '@/components/chunks/BottomMenu.vue';
-import DevicesTabs from '@/components/DevicesTabs.vue';
 
 
 export default {
   name: 'DefaultPage',
   components: {
-    DevicesTabs,
     BottomMenu,
     DebugSwitcher,
     RebootPage, NavigationPanel, ThemeSwitcher, UmniLogo, AppLoader},
@@ -33,6 +31,9 @@ export default {
     },
     activeDevice(){
       return this.$store.getters['getActiveDevice'];
+    },
+    deviceKey(){
+      return this.$store.getters['getDeviceKey'];
     },
     deviceError(){
       return this.$store.getters['isDeviceError'];
@@ -149,7 +150,7 @@ export default {
         <VBtn
           v-if="mobile"
           prepend-icon="mdi-chip"
-          :text="activeDevice.title"
+          :text="activeDevice?.title"
           color="default"
           density="comfortable"
           variant="plain"
@@ -222,7 +223,11 @@ export default {
           width="100%"
           color="transparent"
         >
-          <RouterView v-if="systemInfo && hasDevice" />
+          <!-- Remount pages on device switch so their local forms and XHR state are reset. -->
+          <RouterView
+            v-if="systemInfo && hasDevice"
+            :key="deviceKey"
+          />
           <VEmptyState v-else>
             <template #text>
               <VAlert

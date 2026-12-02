@@ -5,16 +5,14 @@ export default {
   name: 'ErrorPage',
   components: {UmniLogo},
   computed: {
-    devices() {
-      return this.$store.getters['getDevices']
-    },
     activeDevice() {
-      return this.devices.find(device => device.active)
+      return this.$store.getters['getActiveDevice']
     },
   },
   methods: {
     async getSystemInfo(){
-      await this.$store.commit('setActiveDevice', this.activeDevice)
+      if (!this.activeDevice) return
+      await this.$store.dispatch('getSystemInfo')
     }
   }
 
