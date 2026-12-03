@@ -123,6 +123,12 @@ export default {
     this.unListenSnapshot = await listen('devices-snapshot', (event) => {
       this.$store.dispatch('applyDeviceSnapshot', event.payload)
     })
+    this.onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        invoke('restart_mdns_discovery').catch(err => console.error('mDNS restart failed:', err))
+      }
+    }
+    document.addEventListener('visibilitychange', this.onVisibilityChange)
 
     let permissionGranted = await isPermissionGranted();
 
@@ -146,6 +152,7 @@ export default {
       this.unListenSnapshot()
       this.unListenSnapshot = null
     }
+    document.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.$store.dispatch('syslog/closeSyslog')
   },
   async created() {

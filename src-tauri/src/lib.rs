@@ -3,7 +3,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, UdpSocket};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -34,6 +34,7 @@ struct MdnsState {
     daemon: Mutex<Option<ServiceDaemon>>,
     devices: Arc<Mutex<HashMap<String, DiscoveredDevice>>>,
     started: AtomicBool,
+    generation: Arc<AtomicU64>,
 }
 
 impl MdnsState {
@@ -42,6 +43,7 @@ impl MdnsState {
             daemon: Mutex::new(None),
             devices: Arc::new(Mutex::new(HashMap::new())),
             started: AtomicBool::new(false),
+            generation: Arc::new(AtomicU64::new(0)),
         }
     }
 }
@@ -461,17 +463,40 @@ fn start_discovery(app: AppHandle, state: &MdnsState) -> Result<(), String> {
     });
 
     let devices = Arc::clone(&state.devices);
+    let generation_state = Arc::clone(&state.generation);
+    let my_generation = generation_state.load(Ordering::SeqCst);
     std::thread::spawn(move || loop {
         std::thread::sleep(SNAPSHOT_INTERVAL);
+        if generation_state.load(Ordering::SeqCst) != my_generation {
+            break;
+        }
         emit_devices_snapshot(&app, &devices);
     });
 
     Ok(())
 }
 
+/// Полный перезапуск mDNS: новый демон, пустой кэш, новый browse.
+/// Нужен после сна/фона на Android: сокеты и кэш mDNS часто остаются протухшими.
+fn restart_discovery(app: AppHandle, state: &MdnsState) -> Result<(), String> {
+    let old = state.daemon.lock().map_err(|_| "Failed to lock mDNS state")?.take();
+    if let Some(old) = old {
+        let _ = old.shutdown();
+    }
+    state.devices.lock().map_err(|_| "Failed to lock mDNS cache")?.clear();
+    state.generation.fetch_add(1, Ordering::SeqCst);
+    state.started.store(false, Ordering::SeqCst);
+    start_discovery(app, state)
+}
+
 #[tauri::command]
 fn start_mdns_discovery(app: AppHandle, state: State<'_, MdnsState>) -> Result<(), String> {
     start_discovery(app, &state)
+}
+
+#[tauri::command]
+fn restart_mdns_discovery(app: AppHandle, state: State<'_, MdnsState>) -> Result<(), String> {
+    restart_discovery(app, &state)
 }
 
 /// Запускает syslog UDP-листенер на указанном порту.
@@ -677,6 +702,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             start_mdns_discovery,
+            restart_mdns_discovery,
             secure_request,
             upload_firmware,
             start_syslog_listener,
