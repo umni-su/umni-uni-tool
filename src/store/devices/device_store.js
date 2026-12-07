@@ -47,6 +47,7 @@ export const storage = {
         active: active,
         online: device.online,
         token: device.token ?? existing?.token,
+        ips: device.ips ?? existing?.ips ?? (device.ip ? [device.ip] : []),
         fromScan: device.fromScan ?? existing?.fromScan
       });
 

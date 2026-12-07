@@ -88,7 +88,7 @@ export default {
       const lastSeen = Date.now()
 
       if (!device.online || !device.fromScan || ip !== device.ip || title !== (device.title ?? null)) {
-        commit('saveDevice', { ...device, ip, title, online: true, fromScan: true, lastSeen, txt: found.txt })
+        commit('saveDevice', { ...device, ip, ips: found.ips, title, online: true, fromScan: true, lastSeen, txt: found.txt })
       } else {
         commit('updateDeviceState', { hostname: device.hostname, online: true, lastSeen })
       }

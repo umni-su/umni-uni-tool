@@ -170,13 +170,48 @@ fn is_signed_syslog_envelope(data: &Value) -> bool {
 fn is_private_ip(host: &str) -> bool {
     if let Ok(ip) = host.parse::<IpAddr>() {
         match ip {
-            IpAddr::V4(v4) => v4.is_private() || v4.is_loopback(),
-            IpAddr::V6(v6) => (v6.segments()[0] & 0xfe00) == 0xfc00 || v6.is_loopback(),
+            IpAddr::V4(v4) => {
+                let o = v4.octets();
+                // RFC1918 + loopback + link-local (169.254/16) + CGNAT (100.64/10, Tailscale)
+                v4.is_private()
+                    || v4.is_loopback()
+                    || v4.is_link_local()
+                    || (o[0] == 100 && (64..=127).contains(&o[1]))
+            }
+            IpAddr::V6(v6) => {
+                let s = v6.segments()[0];
+                // ULA fc00::/7 + link-local fe80::/10 + loopback
+                (s & 0xfe00) == 0xfc00 || (s & 0xffc0) == 0xfe80 || v6.is_loopback()
+            }
         }
     } else {
         // Если это не IP (например, .local имя), разрешаем,
         // так как mDNS имена резолвятся только внутри сети
         host.ends_with(".local") || host == "localhost"
+    }
+}
+
+// Хост Умного Сервера, сохранённый в настройках tool. Считается доверенным:
+// его вводит администратор вручную, поэтому он может быть вне приватных диапазонов.
+fn trusted_server_host(app: &AppHandle) -> Option<String> {
+    // tauri-plugin-store кладёт файл в AppData; читаем его напрямую, без кэша стора
+    let path = app
+        .path()
+        .resolve("smart-server.json", tauri::path::BaseDirectory::AppData)
+        .ok()?;
+    let raw = std::fs::read_to_string(path).ok()?;
+    let json: Value = serde_json::from_str(&raw).ok()?;
+    let url = json.get("last")?.get("url")?.as_str()?;
+    url::Url::parse(url).ok()?.host_str().map(|h| h.to_string())
+}
+
+fn is_allowed_host(host: &str, trusted: Option<&str>) -> bool {
+    if is_private_ip(host) {
+        return true;
+    }
+    match trusted {
+        Some(t) => host.eq_ignore_ascii_case(t),
+        None => false,
     }
 }
 
@@ -258,11 +293,12 @@ fn build_hmac_headers(
 }
 
 #[tauri::command]
-async fn secure_request(payload: RequestPayload) -> Result<Value, String> {
+async fn secure_request(app: AppHandle, payload: RequestPayload) -> Result<Value, String> {
     let parsed_url = url::Url::parse(&payload.url).map_err(|_| "Invalid URL")?;
     let host = parsed_url.host_str().ok_or("No host in URL")?;
 
-    if !is_private_ip(host) {
+    let trusted = trusted_server_host(&app);
+    if !is_allowed_host(host, trusted.as_deref()) {
         return Err(format!("Access Denied: {} is not a local address", host));
     }
 
