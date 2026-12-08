@@ -6,7 +6,7 @@ export default {
   components: {LogItem},
   data(){
     return {
-      lines:100,
+      lines:50,
       level:'I'
     }
   },
@@ -91,18 +91,18 @@ export default {
               >
                 <VBtn
                   rounded="default"
+                  :value="25"
+                  text="25"
+                />
+                <VBtn
+                  rounded="default"
                   :value="50"
                   text="50"
                 />
                 <VBtn
                   rounded="default"
-                  :value="100"
-                  text="100"
-                />
-                <VBtn
-                  rounded="default"
-                  :value="250"
-                  text="250"
+                  :value="64"
+                  text="64"
                 />
               </VBtnToggle>
             </VCol>
