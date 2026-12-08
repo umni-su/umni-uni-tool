@@ -22,11 +22,14 @@ export default {
     }
   },
   async created() {
-    await this.getAutomations();
+    await Promise.all([this.getAutomations(), this.getConsts()]);
   },
   methods:{
     async getAutomations(){
       await this.$store.dispatch('getAutomations');
+    },
+    async getConsts(){
+      await this.$store.dispatch('consts/getConsts');
     },
     onClickAutomation(a){
       this.$store.commit('setActiveAutomation',a);

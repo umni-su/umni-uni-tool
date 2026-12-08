@@ -102,6 +102,11 @@ export default {
         :to="{name: 'cron'}"
       />
       <VListItem
+        prepend-icon="mdi-variable"
+        :title="$t('Constants')"
+        :to="{name: 'consts'}"
+      />
+      <VListItem
         prepend-icon="mdi-cog"
         :to="{name: 'settings'}"
         :title="$t('Settings')"

@@ -70,6 +70,11 @@ const vuetify = createVuetify({
       autoDraw: true,
       smooth:true
     },
+    VCombobox: {
+      variant: 'outlined',
+      hideDetails: true,
+      density: 'compact',
+    },
     VSelect: {
       variant: 'outlined',
       hideDetails: true,

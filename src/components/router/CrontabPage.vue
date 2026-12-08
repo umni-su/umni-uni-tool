@@ -36,11 +36,14 @@ export default {
     }
   },
   async created() {
-    await this.getCron()
+    await Promise.all([this.getCron(), this.getConsts()])
   },
   methods: {
     async getCron() {
       await this.$store.dispatch('cron/getCron')
+    },
+    async getConsts() {
+      await this.$store.dispatch('consts/getConsts')
     },
     createRule() {
       if (this.rules.length >= CRON_MAX_RULES) {

@@ -10,6 +10,7 @@ import AnalogSensorsPanel from '@/components/router/panels/AnalogSensorsPanel.vu
 import DevicesPage from '@/components/router/DevicesPage.vue';
 import AutomationsPage from '@/components/router/AutomationsPage.vue';
 import CrontabPage from '@/components/router/CrontabPage.vue';
+import ConstsPage from '@/components/router/ConstsPage.vue';
 import TrustDevicesPage from '@/components/router/TrustDevicesPage.vue';
 import LogPage from '@/components/router/LogPage.vue';
 
@@ -70,6 +71,11 @@ const router = createRouter({
       path: '/cron',
       name: 'cron',
       component: CrontabPage
+    },
+    {
+      path: '/consts',
+      name: 'consts',
+      component: ConstsPage
     },
     {
       path: '/settings',

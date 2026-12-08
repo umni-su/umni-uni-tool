@@ -36,6 +36,15 @@ export default {
       }
       return null
     },
+  },
+  methods: {
+    ruleSummary(rule) {
+      const source = rule.const
+        ? `${this.$t('Const source')}: ${rule.const}`
+        : [rule.capability, rule.subtype].filter(Boolean).join(' / ')
+      const value = typeof rule.value === 'string' ? `«${rule.value}»` : rule.value
+      return `${source} ${rule.op} ${value}+${rule.hysteresis ?? 0.0}`
+    }
   }
 }
 </script>
@@ -59,11 +68,11 @@ export default {
         {{ $t('When triggers') }}:
         <div class="d-inline-block text-body-small ml-2">
           <VChip
-            v-for="cap in automation.if.rules"
-            :key="cap.capability"
+            v-for="(cap, index) in automation.if.rules"
+            :key="index"
             rounded="pill"
             size="small"
-            :text="`${cap.capability} ${cap.op} ${cap.value}+${cap.hysteresis ?? 0.0}`"
+            :text="ruleSummary(cap)"
           />
         </div>
       </div>

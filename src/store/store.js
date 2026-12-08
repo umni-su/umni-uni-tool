@@ -7,6 +7,7 @@ import getters from './getters.js'
 import syslogModule from '@/store/modules/syslog.js';
 import logsModule from '@/store/modules/logs.js';
 import cronModule from '@/store/modules/cron.js';
+import constsModule from '@/store/modules/consts.js';
 
 const store = createStore({
   actions,
@@ -16,7 +17,8 @@ const store = createStore({
   modules: {
     syslog:syslogModule,
     logs: logsModule,
-    cron: cronModule
+    cron: cronModule,
+    consts: constsModule
   }
 })
 

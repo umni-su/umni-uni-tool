@@ -32,6 +32,27 @@ export default {
     caps() {
       return this.$store.getters['getCapabilities'].filter(cap => cap !== 'cron')
     },
+    constItems() {
+      return this.$store.getters['consts/getConsts'].map(item => ({
+        title: `${item.name} (${item.type === 'bool' ? this.$t('Boolean') : this.$t('Number')})`,
+        value: item.name
+      }))
+    },
+    sourceConst: {
+      get() { return this.modelValue.const || null },
+      set(val) {
+        const next = {...this.modelValue}
+        if (val) {
+          next.const = val
+          next.peer = null
+          next.capability = null
+          next.subtype = null
+        } else {
+          delete next.const
+        }
+        this.$emit('update:modelValue', next)
+      }
+    },
 
     peer: {
       get() { return this.modelValue.peer },
@@ -51,7 +72,7 @@ export default {
     },
     value: {
       get() { return this.modelValue.value },
-      set(val) { this.updateField('value', val) }
+      set(val) { this.updateField('value', this.normalizeValue(val)) }
     },
     hysteresis: {
       get() { return this.modelValue.hysteresis },
@@ -64,6 +85,18 @@ export default {
         ...this.modelValue,
         [key]: val
       })
+    },
+    normalizeValue(val) {
+      if (val === '' || val === null || val === undefined) return null
+      if (typeof val === 'object') {
+        val = val.value ?? val.title ?? null
+        if (val === null) return null
+      }
+      if (typeof val === 'number') return val
+      const value = String(val).trim()
+      if (this.constItems.some(item => item.value === value)) return value
+      const number = Number(value)
+      return Number.isFinite(number) ? number : value
     },
 
     changeHysto(minus){
@@ -105,9 +138,23 @@ export default {
     <VContainer>
       <VRow>
         <VCol cols="12">
+          <VSelect
+            v-model="sourceConst"
+            :items="constItems"
+            clearable
+            :label="$t('Const source')"
+            :hint="$t('Const source hint')"
+            persistent-hint
+          />
+        </VCol>
+        <VCol
+          v-if="!sourceConst"
+          cols="12"
+        >
           <TrustPeerSelect v-model="peer" />
         </VCol>
         <VCol
+          v-if="!sourceConst"
           cols="12"
           sm="6"
         >
@@ -119,6 +166,7 @@ export default {
           />
         </VCol>
         <VCol
+          v-if="!sourceConst"
           cols="12"
           sm="6"
         >
@@ -134,7 +182,7 @@ export default {
         >
           <VSelect
             v-model="op"
-            :disabled="!capability"
+            :disabled="!capability && !sourceConst"
             clearable
             :label="$t('Comparison')"
             :items="comparisons"
@@ -144,12 +192,18 @@ export default {
           cols="12"
           sm="6"
         >
-          <VTextField
-            v-model.number="value"
+          <VCombobox
+            v-model="value"
+            :items="constItems"
+            item-title="title"
+            item-value="value"
+            :return-object="false"
             autocomplete="off"
-            :disabled="!capability || !op"
+            :disabled="(!capability && !sourceConst) || !op"
             clearable
             :label="$t('Value')"
+            :hint="$t('Const value hint')"
+            persistent-hint
           />
         </VCol>
         <VCol

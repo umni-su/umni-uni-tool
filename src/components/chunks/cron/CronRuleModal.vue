@@ -52,6 +52,9 @@ export default {
     capabilities() {
       return this.$store.getters['getCronCapabilities']
     },
+    numericConsts() {
+      return this.$store.getters['consts/getNumberConsts'].map(item => item.name)
+    },
     description() {
       return describeCron(this.form.cron, (key, params) => this.$t(key, params))
     },
@@ -139,8 +142,8 @@ export default {
           const ot = actions.opentherm || {}
           this.ot.ch = ot.ch === 'toggle' ? 'toggle' : ot.ch === true ? 'on' : ot.ch === false ? 'off' : ''
           this.ot.dhw = ot.dhw === 'toggle' ? 'toggle' : ot.dhw === true ? 'on' : ot.dhw === false ? 'off' : ''
-          this.ot.ch_sp = typeof ot.ch_sp === 'number' ? ot.ch_sp : ''
-          this.ot.dhw_sp = typeof ot.dhw_sp === 'number' ? ot.dhw_sp : ''
+          this.ot.ch_sp = this.setpointFromRule(ot.ch_sp)
+          this.ot.dhw_sp = this.setpointFromRule(ot.dhw_sp)
         } else {
           this.bools[cap] = actions[cap] === 'toggle' ? 'toggle' : actions[cap] === true ? 'on' : 'off'
         }
@@ -148,9 +151,22 @@ export default {
     },
     normalizeSetpoint(value) {
       if (value === '' || value === null || value === undefined) return null
+      if (typeof value === 'string') {
+        const name = value.trim()
+        if (!name) return null
+        if (this.numericConsts.includes(name)) return name
+        const parsed = Number(name)
+        if (!Number.isFinite(parsed)) return name
+        return Math.min(100, Math.max(0, Math.round(parsed)))
+      }
       const number = Number(value)
       if (!Number.isFinite(number)) return null
       return Math.min(100, Math.max(0, Math.round(number)))
+    },
+    setpointFromRule(value) {
+      if (typeof value === 'string' && value) return value
+      if (typeof value === 'number') return value
+      return ''
     },
     buildActions() {
       const actions = {}
@@ -322,13 +338,14 @@ export default {
               cols="12"
               sm="6"
             >
-              <VTextField
-                v-model.number="ot.ch_sp"
-                type="number"
-                min="0"
-                max="100"
-                clearable
+              <VCombobox
+                v-model="ot.ch_sp"
+                :items="numericConsts"
                 :label="$t('Cron heating setpoint')"
+                :hint="$t('Const or number hint')"
+                persistent-hint
+                clearable
+                autocomplete="off"
               />
             </VCol>
             <VCol
@@ -346,13 +363,14 @@ export default {
               cols="12"
               sm="6"
             >
-              <VTextField
-                v-model.number="ot.dhw_sp"
-                type="number"
-                min="0"
-                max="100"
-                clearable
+              <VCombobox
+                v-model="ot.dhw_sp"
+                :items="numericConsts"
                 :label="$t('Cron dhw setpoint')"
+                :hint="$t('Const or number hint')"
+                persistent-hint
+                clearable
+                autocomplete="off"
               />
             </VCol>
           </VRow>
