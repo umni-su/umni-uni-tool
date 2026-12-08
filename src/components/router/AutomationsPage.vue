@@ -32,10 +32,27 @@ export default {
       this.$store.commit('setActiveAutomation',a);
       this.open = true
     },
+    openCreate(){
+      this.$store.commit('setActiveAutomation', null);
+      this.open = true
+    },
+    async onToggleAutomation({automation, active}){
+      const res = await this.$store.dispatch('updateAutomation', {
+        ...automation,
+        active
+      })
+      if(res?.success){
+        this.$store.commit('success', this.$t('Saved'))
+      } else {
+        this.$store.commit('error', this.$t('Save failed'))
+      }
+    },
     async onDeleteAutomation(e){
       const res = await this.$store.dispatch('deleteAutomation', e.id)
-      if(res){
+      if(res?.success){
         this.$store.commit('success', this.$t('Success'))
+      } else {
+        this.$store.commit('error', this.$t('Delete failed'))
       }
     }
   }
@@ -56,7 +73,7 @@ export default {
           variant="elevated"
           icon="mdi-plus"
           rounded="pill"
-          @click="open = !open"
+          @click="openCreate"
         />
       </template>
       <template #title>
@@ -70,6 +87,7 @@ export default {
             :automation="automation"
             @on-click-automation="onClickAutomation($event)"
             @on-delete-automation="onDeleteAutomation($event)"
+            @on-toggle-automation="onToggleAutomation($event)"
           />
         </VList>
       </VCardText>

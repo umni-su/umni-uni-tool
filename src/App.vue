@@ -170,7 +170,8 @@ export default {
         dio_panel: ['outputs', 'inputs', 'opencollectors'],
         analog: ['ai1', 'ai2', 'ntc1', 'ntc2'],
         rf_panel: ['rf433'],
-        one_wire_panel: ['onewire']
+        one_wire_panel: ['onewire'],
+        cron: ['cron']
       }
 
       const required = requiredCapabilities[this.$route.name]

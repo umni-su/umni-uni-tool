@@ -6,6 +6,7 @@ import mutations from './mutations.js'
 import getters from './getters.js'
 import syslogModule from '@/store/modules/syslog.js';
 import logsModule from '@/store/modules/logs.js';
+import cronModule from '@/store/modules/cron.js';
 
 const store = createStore({
   actions,
@@ -14,7 +15,8 @@ const store = createStore({
   state,
   modules: {
     syslog:syslogModule,
-    logs: logsModule
+    logs: logsModule,
+    cron: cronModule
   }
 })
 

@@ -109,7 +109,8 @@ export default {
       cap !== 'outputs' &&
       cap !== 'webserver' &&
       cap !== 'webhooks' &&
-      cap !== 'opencollectors'
+      cap !== 'opencollectors' &&
+      cap !== 'cron'
     )
     return filteredCaps.sort()
   },
@@ -124,8 +125,20 @@ export default {
     )
     return filteredCaps.sort()
   },
+  getCronCapabilities(state) {
+    const caps = state.state.info?.capabilities || []
+    return caps.filter(cap =>
+      /^out[1-8]$/.test(cap) ||
+      cap === 'oc1' ||
+      cap === 'oc2' ||
+      cap === 'opentherm'
+    ).sort()
+  },
   getHeapInfo(state) {
     return state.state.info?.heap || null
+  },
+  getStorageInfo(state) {
+    return state.state.info?.storage || null
   },
 
   getOutputs(state) {
@@ -185,6 +198,9 @@ export default {
   },
   hasOpenCollectors: (state) => {
     return state.state.info?.capabilities?.includes(`opencollectors`) || false
+  },
+  hasCron(state) {
+    return state.state.info?.capabilities?.includes('cron') || false
   },
   hasOutputs: (state) => {
     return state.state.info?.capabilities?.includes(`outputs`) || false

@@ -55,6 +55,7 @@ export default {
       commit('beginDeviceSwitch')
       commit('logs/resetLogs', null, { root: true })
       commit('syslog/resetMessages', null, { root: true })
+      commit('cron/resetCron', null, { root: true })
     }
 
     if (activeDevice !== null) {
@@ -658,61 +659,73 @@ export default {
     return null
   },
   async addAutomation({state, dispatch, commit}, data){
-    if (!state.activeDevice?.ip) return null
+    if (!state.activeDevice?.ip) return {success: false, error: 'No active device'}
 
     const guard = deviceGuard(state)
-    const res = await secureApiRequest(
-      'POST',
-      `http://${state.activeDevice.ip}${API}automations`,
-      data,
-      commit,
-      undefined,
-      false,
-      guard
-    )
-    if (guard() && res?.success) {
-      await dispatch('getAutomations')
+    try {
+      const res = await secureApiRequest(
+        'POST',
+        `http://${state.activeDevice.ip}${API}automations`,
+        data,
+        commit,
+        undefined,
+        false,
+        guard
+      )
+      if (guard() && res?.success) {
+        await dispatch('getAutomations')
+      }
       return res
+    } catch (error) {
+      if (error?.status === 401) throw error
+      return {success: false, error: error?.message || 'Operation failed'}
     }
-    return null
   },
   async updateAutomation({state, dispatch, commit}, data){
-    if (!state.activeDevice?.ip) return null
+    if (!state.activeDevice?.ip) return {success: false, error: 'No active device'}
 
     const guard = deviceGuard(state)
-    const res = await secureApiRequest(
-      'PUT',
-      `http://${state.activeDevice.ip}${API}automations/${data.id}`,
-      data,
-      commit,
-      undefined,
-      false,
-      guard
-    )
-    if (guard() && res?.success) {
-      await dispatch('getAutomations')
+    try {
+      const res = await secureApiRequest(
+        'PUT',
+        `http://${state.activeDevice.ip}${API}automations/${data.id}`,
+        data,
+        commit,
+        undefined,
+        false,
+        guard
+      )
+      if (guard() && res?.success) {
+        await dispatch('getAutomations')
+      }
       return res
+    } catch (error) {
+      if (error?.status === 401) throw error
+      return {success: false, error: error?.message || 'Operation failed'}
     }
-    return null
   },
   async deleteAutomation({state, dispatch, commit}, id){
-    if (!state.activeDevice?.ip) return null
+    if (!state.activeDevice?.ip) return {success: false, error: 'No active device'}
 
     const guard = deviceGuard(state)
-    const res = await secureApiRequest(
-      'DELETE',
-      `http://${state.activeDevice.ip}${API}automations/${id}`,
-      null,
-      commit,
-      undefined,
-      false,
-      guard
-    )
-    if (guard() && res?.success) {
-      await dispatch('getAutomations')
+    try {
+      const res = await secureApiRequest(
+        'DELETE',
+        `http://${state.activeDevice.ip}${API}automations/${id}`,
+        null,
+        commit,
+        undefined,
+        false,
+        guard
+      )
+      if (guard() && res?.success) {
+        await dispatch('getAutomations')
+      }
       return res
+    } catch (error) {
+      if (error?.status === 401) throw error
+      return {success: false, error: error?.message || 'Operation failed'}
     }
-    return null
   },
   async trustPairGenerate({state,commit}){
     if (!state.activeDevice?.ip) return null

@@ -7,7 +7,7 @@ export default {
       required: true
     }
   },
-  emits: ['on-click-automation', 'on-delete-automation'],
+  emits: ['on-click-automation', 'on-delete-automation', 'on-toggle-automation'],
   computed: {
     automationIf(){
       return this.automation?.if
@@ -76,6 +76,14 @@ export default {
     </template>
     <template #prepend />
     <template #append>
+      <VSwitch
+        :model-value="automation.active"
+        color="primary"
+        density="compact"
+        hide-details
+        class="mr-2"
+        @update:model-value="$emit('on-toggle-automation', { automation, active: $event })"
+      />
       <VBtn
         density="comfortable"
         icon="mdi-pencil"

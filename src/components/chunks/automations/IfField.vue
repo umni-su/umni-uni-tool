@@ -30,7 +30,7 @@ export default {
       return this.$store.getters['getActiveDevice']
     },
     caps() {
-      return this.$store.getters['getCapabilities']
+      return this.$store.getters['getCapabilities'].filter(cap => cap !== 'cron')
     },
 
     peer: {

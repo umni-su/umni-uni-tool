@@ -23,10 +23,11 @@ export default {
       required:true
     }
   },
-  emits: ['update:model-value'],
+  emits: ['update:modelValue'],
   data(){
     return {
       useHysto: false,
+      saving: false,
       automation: null,
       baseAction: {
         peer: null,
@@ -41,17 +42,6 @@ export default {
         value: null,
         hysteresis:0,
         peer: null,
-      },
-      baseAutomation: {
-        active: true,
-        if: {
-          type: 'any',
-          rules:[
-
-          ]
-        },
-        then: [],
-        else: []
       },
       open: false,
       comparisons: [
@@ -93,7 +83,7 @@ export default {
       return filtered?.length > 0
     },
     disabled(){
-      return !this.automation || (this.automation.then.length < 1 || this.whenFailed)
+      return this.saving || !this.automation || (this.automation.then.length < 1 || this.whenFailed)
     },
     activeAutomation(){
       return this.$store.getters['getActiveAutomation'];
@@ -110,11 +100,14 @@ export default {
   },
   watch:{
     open(v){
-      this.$emit('update:model-value', v)
+      this.$emit('update:modelValue', v)
       this.useHysto = this.automation?.if?.hysteresis > 0 || this.automation?.if?.hysteresis < 0
     },
     modelValue(v){
       this.open = v
+      if (v && !this.activeAutomation) {
+        this.resetAutomation()
+      }
     },
     useHysto(v){
       if(!v){
@@ -134,16 +127,20 @@ export default {
     if(this.pairs.length === 0){
       await this.$store.dispatch('trustPairsGet')
     }
-    this.baseAutomation.then.push({...this.baseAction})
-    this.automation = JSON.parse(JSON.stringify(this.baseAutomation))
-    if(!this.automation.then){
-      this.automation.then = []
-    }
-    if(!this.automation.else){
-      this.automation.else = []
-    }
+    this.resetAutomation()
   },
   methods:{
+    resetAutomation(){
+      this.automation = JSON.parse(JSON.stringify({
+        active: true,
+        if: {
+          type: 'any',
+          rules: []
+        },
+        then: [{...this.baseAction}],
+        else: []
+      }))
+    },
     show(){
       this.open = true;
     },
@@ -187,15 +184,23 @@ export default {
       this.automation.if.rules.splice(index, 1)
     },
     async save(){
+      if (this.saving) return
+      this.saving = true
       let res
-      if(this.automation?.id > 0){
-        res = await this.$store.dispatch('updateAutomation', this.automation)
-      } else {
-        res = await this.$store.dispatch('addAutomation', this.automation)
+      try {
+        if(this.automation?.id > 0){
+          res = await this.$store.dispatch('updateAutomation', this.automation)
+        } else {
+          res = await this.$store.dispatch('addAutomation', this.automation)
+        }
+      } finally {
+        this.saving = false
       }
-      if(res){
+      if(res?.success){
         this.open = false
         this.$store.commit('success', this.$t('Saved'))
+      } else {
+        this.$store.commit('error', this.$t('Save failed'))
       }
     }
   }
@@ -207,6 +212,11 @@ export default {
     v-model="open"
     :title="$t('Automation')"
   >
+    <VProgressLinear
+      v-if="saving"
+      indeterminate
+      class="mb-4"
+    />
     <VSheet class="text-center">
       <VSwitch
         v-model="automation.active"
@@ -319,6 +329,7 @@ export default {
     <template #actions>
       <VBtn
         :disabled="disabled"
+        :loading="saving"
         :text="$t('Save')"
         prepend-icon="mdi-content-save"
         @click="save"

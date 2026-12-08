@@ -24,6 +24,9 @@ export default {
     },
     version() {
       return this.$store.getters['getVersion']
+    },
+    hasCron() {
+      return this.$store.getters['hasCron']
     }
   },
   watch:{
@@ -91,6 +94,12 @@ export default {
         prepend-icon="mdi-arrow-decision-auto"
         :title="$t('Automations')"
         :to="{name: 'automations'}"
+      />
+      <VListItem
+        v-if="hasCron"
+        prepend-icon="mdi-calendar-clock"
+        :title="$t('Crontab')"
+        :to="{name: 'cron'}"
       />
       <VListItem
         prepend-icon="mdi-cog"

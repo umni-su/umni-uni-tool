@@ -19,7 +19,7 @@ export default {
     },
     filteredCaps(){
       return this.caps?.filter(cap=>{
-        return ['wifi','ethernet','webhooks','webserver','buzzer'].indexOf(cap) === -1
+        return ['wifi','ethernet','webhooks','webserver','buzzer','cron'].indexOf(cap) === -1
       })
     },
   },

@@ -9,6 +9,7 @@ import RfPanel from '@/components/router/panels/RfPanel.vue';
 import AnalogSensorsPanel from '@/components/router/panels/AnalogSensorsPanel.vue';
 import DevicesPage from '@/components/router/DevicesPage.vue';
 import AutomationsPage from '@/components/router/AutomationsPage.vue';
+import CrontabPage from '@/components/router/CrontabPage.vue';
 import TrustDevicesPage from '@/components/router/TrustDevicesPage.vue';
 import LogPage from '@/components/router/LogPage.vue';
 
@@ -64,6 +65,11 @@ const router = createRouter({
       path: '/automations',
       name: 'automations',
       component: AutomationsPage
+    },
+    {
+      path: '/cron',
+      name: 'cron',
+      component: CrontabPage
     },
     {
       path: '/settings',

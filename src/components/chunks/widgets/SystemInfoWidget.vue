@@ -25,6 +25,23 @@ export default {
     totalHeap() {
       return this.heap.total
     },
+    storage() {
+      return this.$store.getters['getStorageInfo']
+    },
+    storageUsage() {
+      if (!this.storage?.total) {
+        return 0
+      }
+      return Math.min(100, Number(((this.storage.used * 100) / this.storage.total).toFixed(2)))
+    },
+    storageColor() {
+      if (this.storageUsage < 60) {
+        return 'success'
+      } else if (this.storageUsage < 85) {
+        return 'warning'
+      }
+      return 'error'
+    },
     usage() {
       return ((this.totalHeap - this.freeHeap) * 100 / this.totalHeap).toFixed(2)
     },
@@ -105,6 +122,21 @@ export default {
         <tr>
           <td>{{ $t('Memory usage') }}</td>
           <td>{{ usage }}%</td>
+        </tr>
+        <tr v-if="storage">
+          <td>{{ $t('SPIFFS usage') }}</td>
+          <td>
+            <div class="d-flex justify-space-between">
+              <span>{{ storage.used }} / {{ storage.total }} B</span>
+              <span>{{ storageUsage }}%</span>
+            </div>
+            <VProgressLinear
+              :model-value="storageUsage"
+              :color="storageColor"
+              height="6"
+              rounded
+            />
+          </td>
         </tr>
         <tr>
           <td>{{ $t('Reset reason') }}</td>
