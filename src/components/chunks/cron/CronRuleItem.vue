@@ -23,7 +23,7 @@ export default {
       const chips = []
 
       for (const [key, value] of Object.entries(actions)) {
-        if (key === 'opentherm' && value && typeof value === 'object') {
+        if ((key === 'opentherm' || key === 'const') && value && typeof value === 'object') {
           for (const [subKey, subValue] of Object.entries(value)) {
             chips.push({
               key: `${key}.${subKey}`,

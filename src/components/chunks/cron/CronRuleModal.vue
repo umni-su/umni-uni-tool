@@ -40,6 +40,7 @@ export default {
       },
       selectedCaps: [],
       bools: {},
+      constActions: [],
       ot: {
         ch: '',
         dhw: '',
@@ -51,6 +52,25 @@ export default {
   computed: {
     capabilities() {
       return this.$store.getters['getCronCapabilities']
+    },
+    constsSupported() {
+      return this.$store.getters['consts/isConstsSupported']
+    },
+    allConsts() {
+      return this.$store.getters['consts/getConsts']
+    },
+    actionOptions() {
+      const options = this.capabilities.map(cap => ({title: cap, value: cap}))
+      if (this.constsSupported) {
+        options.unshift({title: this.$t('Constants'), value: 'const'})
+      }
+      return options
+    },
+    constItems() {
+      return this.allConsts.map(item => ({
+        title: `${item.name} (${item.type === 'bool' ? this.$t('Boolean') : this.$t('Number')})`,
+        value: item.name
+      }))
     },
     numericConsts() {
       return this.$store.getters['consts/getNumberConsts'].map(item => item.name)
@@ -68,9 +88,38 @@ export default {
       const actions = this.buildActions()
       let count = 0
       for (const [key, value] of Object.entries(actions)) {
-        count += key === 'opentherm' ? Object.keys(value).length : 1
+        if (key === 'opentherm') count += Object.keys(value).length
+        else if (key === 'const') count += Object.keys(value).length
+        else count += 1
       }
       return count
+    },
+    constError() {
+      if (!this.selectedCaps.includes('const')) return ''
+      if (!this.constActions.length) return this.$t('Cron const empty')
+      const seen = new Set()
+      for (const row of this.constActions) {
+        if (!row.name) return this.$t('Cron const empty')
+        if (seen.has(row.name)) return this.$t('Cron const duplicate')
+        seen.add(row.name)
+
+        const item = this.findConst(row.name)
+        if (!item) return this.$t('Cron const empty')
+        if (item.type === 'bool') {
+          if (row.value !== true && row.value !== false) {
+            return this.$t('Cron const value invalid')
+          }
+          continue
+        }
+        const value = Number(row.value)
+        if (row.value === '' || row.value === null || row.value === undefined ||
+          !Number.isFinite(value) ||
+          (item.min !== null && item.min !== undefined && value < item.min) ||
+          (item.max !== null && item.max !== undefined && value > item.max)) {
+          return this.$t('Cron const value invalid')
+        }
+      }
+      return ''
     },
     boolActions() {
       return [
@@ -93,6 +142,7 @@ export default {
         !this.form.name.trim() ||
         this.nameError ||
         !this.description.valid ||
+        !!this.constError ||
         this.actionsCount < 1 ||
         this.actionsCount > CRON_MAX_ACTIONS
     }
@@ -129,6 +179,7 @@ export default {
         this.bools[cap] = 'off'
       }
 
+      this.constActions = []
       this.ot = {
         ch: '',
         dhw: '',
@@ -136,9 +187,20 @@ export default {
         dhw_sp: ''
       }
 
-      this.selectedCaps = Object.keys(actions).filter(cap => this.capabilities.includes(cap))
+      this.selectedCaps = Object.keys(actions).filter(cap => {
+        if (cap === 'const') return true
+        return this.capabilities.includes(cap)
+      })
       for (const cap of this.selectedCaps) {
-        if (cap === 'opentherm') {
+        if (cap === 'const') {
+          const values = actions.const || {}
+          this.constActions = Object.entries(values).map(([name, value]) => ({
+            name,
+            value: (this.isBoolConst(name) || typeof value === 'boolean')
+              ? !!value
+              : Number(value)
+          }))
+        } else if (cap === 'opentherm') {
           const ot = actions.opentherm || {}
           this.ot.ch = ot.ch === 'toggle' ? 'toggle' : ot.ch === true ? 'on' : ot.ch === false ? 'off' : ''
           this.ot.dhw = ot.dhw === 'toggle' ? 'toggle' : ot.dhw === true ? 'on' : ot.dhw === false ? 'off' : ''
@@ -163,6 +225,30 @@ export default {
       if (!Number.isFinite(number)) return null
       return Math.min(100, Math.max(0, Math.round(number)))
     },
+    findConst(name) {
+      return this.allConsts.find(item => item.name === name)
+    },
+    isBoolConst(name) {
+      return this.findConst(name)?.type === 'bool'
+    },
+    addConst() {
+      const item = this.allConsts.find(c =>
+        !this.constActions.some(row => row.name === c.name)
+      )
+      if (!item) return
+      this.constActions.push({
+        name: item.name,
+        value: item.type === 'bool' ? !!item.value : Number(item.value)
+      })
+    },
+    onConstName(row) {
+      const item = this.findConst(row.name)
+      if (!item) return
+      row.value = item.type === 'bool' ? !!item.value : Number(item.value)
+    },
+    removeConst(index) {
+      this.constActions.splice(index, 1)
+    },
     setpointFromRule(value) {
       if (typeof value === 'string' && value) return value
       if (typeof value === 'number') return value
@@ -173,7 +259,16 @@ export default {
       const caps = this.selectedCaps || []
 
       for (const cap of caps) {
-        if (cap === 'opentherm') {
+        if (cap === 'const') {
+          const values = {}
+          for (const row of this.constActions) {
+            if (!row.name) continue
+            const item = this.findConst(row.name)
+            if (!item) continue
+            values[row.name] = item.type === 'bool' ? !!row.value : Number(row.value)
+          }
+          if (Object.keys(values).length) actions.const = values
+        } else if (cap === 'opentherm') {
           const ot = {}
           if (this.ot.ch === 'toggle') ot.ch = 'toggle'
           else if (this.ot.ch === 'on' || this.ot.ch === 'off') ot.ch = this.ot.ch === 'on'
@@ -303,7 +398,7 @@ export default {
     </div>
     <VSelect
       v-model="selectedCaps"
-      :items="capabilities"
+      :items="actionOptions"
       :label="$t('Cron select actions')"
       multiple
       chips
@@ -319,9 +414,70 @@ export default {
     >
       <VCardText>
         <div class="text-body-large font-weight-bold mb-2">
-          {{ cap }}
+          {{ cap === 'const' ? $t('Constants') : cap }}
         </div>
-        <template v-if="cap === 'opentherm'">
+        <template v-if="cap === 'const'">
+          <VAlert
+            v-if="!allConsts.length"
+            type="info"
+            variant="tonal"
+            class="mb-2"
+            :text="$t('Consts empty')"
+          />
+          <div
+            v-for="(row, index) in constActions"
+            :key="index"
+            class="d-flex align-center flex-wrap ga-2 mb-2"
+          >
+            <VSelect
+              v-model="row.name"
+              :items="constItems"
+              :label="$t('Cron const name')"
+              density="compact"
+              hide-details
+              class="flex-grow-1"
+              @update:model-value="onConstName(row)"
+            />
+            <VSwitch
+              v-if="isBoolConst(row.name)"
+              v-model="row.value"
+              color="primary"
+              hide-details
+              class="ml-2"
+            />
+            <VTextField
+              v-else
+              v-model.number="row.value"
+              type="number"
+              density="compact"
+              hide-details
+              :label="$t('Cron const value')"
+              style="max-width: 180px"
+            />
+            <VBtn
+              icon="mdi-trash-can"
+              density="comfortable"
+              variant="plain"
+              color="error"
+              @click="removeConst(index)"
+            />
+          </div>
+          <VBtn
+            density="comfortable"
+            variant="text"
+            prepend-icon="mdi-plus"
+            :text="$t('Cron add const')"
+            @click="addConst"
+          />
+          <VAlert
+            v-if="constError"
+            type="error"
+            variant="tonal"
+            class="mt-2"
+            :text="constError"
+          />
+        </template>
+        <template v-else-if="cap === 'opentherm'">
           <VRow>
             <VCol
               cols="12"

@@ -37,6 +37,7 @@ export default {
       CONST_DESC_MAX_BYTES,
       CONST_UNIT_MAX_BYTES,
       open: false,
+      defaultTouched: false,
       form: {
         name: '',
         type: 'number',
@@ -102,6 +103,11 @@ export default {
     },
     boundsError() {
       if (this.form.type === 'bool') return ''
+      if (this.isInvalidBound(this.form.min) ||
+        this.isInvalidBound(this.form.max) ||
+        this.isInvalidBound(this.form.step)) {
+        return this.$t('Const invalid bound')
+      }
       if (this.stepValue !== null && this.stepValue <= 0) return this.$t('Const step positive')
       if (this.minValue !== null && this.maxValue !== null && this.minValue > this.maxValue) {
         return this.$t('Const min max')
@@ -133,6 +139,7 @@ export default {
     },
     'form.type'(value) {
       if (!this.isNew) return
+      this.defaultTouched = false
       if (value === 'bool') {
         this.form.value = false
         this.form.default = false
@@ -143,6 +150,10 @@ export default {
         this.form.value = 0
         this.form.default = 0
       }
+    },
+    'form.value'(value) {
+      if (!this.isNew || this.defaultTouched) return
+      this.form.default = value
     }
   },
   created() {
@@ -154,6 +165,7 @@ export default {
       const type = source?.type === 'bool' ? 'bool' : 'number'
       const fallback = type === 'bool' ? false : 0
 
+      this.defaultTouched = false
       this.form = {
         name: source?.name || '',
         type,
@@ -170,6 +182,10 @@ export default {
       if (this.minValue !== null && value < this.minValue) return this.$t('Const value below min')
       if (this.maxValue !== null && value > this.maxValue) return this.$t('Const value above max')
       return ''
+    },
+    isInvalidBound(value) {
+      return value !== '' && value !== null && value !== undefined &&
+        parseConstInput(value) === null
     },
     buildPayload() {
       const payload = {
@@ -198,6 +214,11 @@ export default {
         payload.default = payload.value
       }
 
+      /* Для новой константы default следует за value, пока его не изменили. */
+      if (this.isNew && !this.defaultTouched) {
+        payload.default = payload.value
+      }
+
       return payload
     },
     save() {
@@ -223,7 +244,7 @@ export default {
     <VTextField
       v-model="form.name"
       :label="$t('Name')"
-      :disabled="!isNew"
+      :disabled="!isNew || saving"
       :maxlength="CONST_NAME_MAX_BYTES"
       :error-messages="isNew ? nameErrors : []"
       :hint="$t('Const name hint')"
@@ -235,7 +256,7 @@ export default {
       v-model="form.type"
       :items="types"
       :label="$t('Type')"
-      :disabled="!isNew"
+      :disabled="!isNew || saving"
       class="mb-4"
     />
     <VTextField
@@ -244,6 +265,7 @@ export default {
       :counter="CONST_DESC_MAX_BYTES"
       :maxlength="CONST_DESC_MAX_BYTES"
       :error-messages="descriptionError ? [descriptionError] : []"
+      :disabled="saving"
       autocomplete="off"
       class="mb-4"
     />
@@ -254,6 +276,7 @@ export default {
       :counter="CONST_UNIT_MAX_BYTES"
       :maxlength="CONST_UNIT_MAX_BYTES"
       :error-messages="unitError ? [unitError] : []"
+      :disabled="saving"
       autocomplete="off"
     />
 
@@ -266,6 +289,7 @@ export default {
           v-model.number="form.value"
           type="number"
           :label="$t('Value')"
+          :disabled="saving"
           :error-messages="valueError ? [valueError] : []"
         />
       </VCol>
@@ -277,7 +301,9 @@ export default {
           v-model.number="form.default"
           type="number"
           :label="$t('Default')"
+          :disabled="saving"
           :error-messages="defaultError ? [defaultError] : []"
+          @update:model-value="defaultTouched = true"
         />
       </VCol>
       <VCol
@@ -288,6 +314,7 @@ export default {
           v-model.number="form.min"
           type="number"
           :label="$t('Min')"
+          :disabled="saving"
           clearable
           autocomplete="off"
         />
@@ -300,6 +327,7 @@ export default {
           v-model.number="form.max"
           type="number"
           :label="$t('Max')"
+          :disabled="saving"
           clearable
           autocomplete="off"
         />
@@ -312,6 +340,7 @@ export default {
           v-model.number="form.step"
           type="number"
           :label="$t('Step')"
+          :disabled="saving"
           clearable
           autocomplete="off"
         />
@@ -330,6 +359,7 @@ export default {
       <VSwitch
         v-model="form.value"
         :label="$t('Value')"
+        :disabled="saving"
         color="primary"
         hide-details
         class="mb-4"
@@ -337,8 +367,10 @@ export default {
       <VSwitch
         v-model="form.default"
         :label="$t('Default')"
+        :disabled="saving"
         color="primary"
         hide-details
+        @update:model-value="defaultTouched = true"
       />
     </template>
 
