@@ -62,6 +62,15 @@ const dashboardModule = {
       const device = rootState.activeDevice
       if (!device?.ip) return null
 
+      // Быстрая проверка по capabilities, если systeminfo уже загружен.
+      const caps = rootState.state.info?.capabilities
+      if (Array.isArray(caps) && !caps.includes('dashboard')) {
+        commit('setSupported', false)
+        commit('setPages', [])
+        commit('setItems', {})
+        return null
+      }
+
       const epoch = rootState.deviceEpoch
       const guard = () => rootState.deviceEpoch === epoch
 
@@ -77,8 +86,10 @@ const dashboardModule = {
         )
 
         if (!guard()) return null
-        commit('setSupported', true)
-        commit('setPages', data?.success ? data.data?.pages : [])
+        if (data?.success && Array.isArray(data.data?.pages)) {
+          commit('setSupported', true)
+          commit('setPages', data.data.pages)
+        }
         return data
       } catch (error) {
         if (guard()) {
