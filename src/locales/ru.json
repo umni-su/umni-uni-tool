@@ -488,6 +488,8 @@
   "Source not found": "Источник не найден",
   "Widget": "Виджет",
   "Widget unavailable": "Виджет недоступен",
+  "Widget update failed": "Не удалось изменить значение",
+  "My dashboard": "Мой дашборд",
   "Widget auto": "Автоматически",
   "Widget slider": "Слайдер",
   "Widget input": "Поле ввода",

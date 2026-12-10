@@ -103,7 +103,7 @@ export default {
           :prepend-icon="`mdi-${page.icon || 'view-dashboard-outline'}`"
           :to="{name:'dashboard_page', params:{pageId: String(page.id)}}"
         >
-          {{ page.title || $t('Dashboard') }}
+          {{ page.title || $t('My dashboard') }}
         </VTab>
         <VTab
           value="home"

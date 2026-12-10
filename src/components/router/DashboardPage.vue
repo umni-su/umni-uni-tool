@@ -151,6 +151,11 @@ export default {
       const res = await this.$store.dispatch('dashboard/setValues', [{src: card.src, value}])
       if (!res?.success) {
         this.$store.commit('error', res?.error || this.$t('Operation failed'))
+        return
+      }
+      const item = res.data?.items?.[card.src]
+      if (item && item.ok === false) {
+        this.$store.commit('error', this.$t('Widget update failed'))
       }
     },
     startEdit() {
@@ -338,7 +343,7 @@ export default {
             size="24"
           />
           <div class="text-title-large font-weight-bold">
-            {{ pageTitle || $t('Dashboard') }}
+            {{ pageTitle || $t('My dashboard') }}
           </div>
           <VSpacer />
 

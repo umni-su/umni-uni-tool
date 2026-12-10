@@ -226,7 +226,7 @@ export default {
         {{ errorText }}
       </div>
 
-      <template v-else-if="isBool">
+      <template v-else-if="isBool && widget !== 'stat'">
         <div class="d-flex align-center justify-space-between">
           <span class="text-headline-small font-weight-bold">{{ displayValue }}</span>
           <VSwitch
