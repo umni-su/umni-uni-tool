@@ -62,6 +62,7 @@ export default {
       commit('syslog/resetMessages', null, { root: true })
       commit('cron/resetCron', null, { root: true })
       commit('consts/resetConsts', null, { root: true })
+      commit('dashboard/resetDashboard', null, { root: true })
     }
 
     if (activeDevice !== null) {

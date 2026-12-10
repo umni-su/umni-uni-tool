@@ -8,6 +8,7 @@ import syslogModule from '@/store/modules/syslog.js';
 import logsModule from '@/store/modules/logs.js';
 import cronModule from '@/store/modules/cron.js';
 import constsModule from '@/store/modules/consts.js';
+import dashboardModule from '@/store/modules/dashboard.js';
 
 const store = createStore({
   actions,
@@ -18,7 +19,8 @@ const store = createStore({
     syslog:syslogModule,
     logs: logsModule,
     cron: cronModule,
-    consts: constsModule
+    consts: constsModule,
+    dashboard: dashboardModule
   }
 })
 

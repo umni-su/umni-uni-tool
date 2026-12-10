@@ -13,6 +13,7 @@ import CrontabPage from '@/components/router/CrontabPage.vue';
 import ConstsPage from '@/components/router/ConstsPage.vue';
 import TrustDevicesPage from '@/components/router/TrustDevicesPage.vue';
 import LogPage from '@/components/router/LogPage.vue';
+import DashboardPage from '@/components/router/DashboardPage.vue';
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -25,6 +26,10 @@ const router = createRouter({
           path: 'home',
           name: 'home_panel',
           component: HomePanel
+        }, {
+          path: 'dashboard/:pageId',
+          name: 'dashboard_page',
+          component: DashboardPage
         }, {
           path: 'analog',
           name: 'analog',
