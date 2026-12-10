@@ -57,6 +57,34 @@ export default {
     uptime() {
       return this.toDHS(this.sysinfo.uptime)
     },
+    timeInfo() {
+      return this.sysinfo?.time || null
+    },
+    localTime() {
+      return this.timeInfo?.local || '-'
+    },
+    timezone() {
+      return this.timeInfo?.tz || '-'
+    },
+    ntpStatus() {
+      if (!this.timeInfo) {
+        return {color: 'secondary', text: this.$t('Unknown')}
+      }
+      if (this.timeInfo.ntp_synced) {
+        return {color: 'success', text: this.$t('Synced')}
+      }
+      if (this.timeInfo.time_synced) {
+        return {color: 'warning', text: this.$t('Not synced')}
+      }
+      return {color: 'error', text: this.$t('No time')}
+    },
+    cronInfo() {
+      return this.sysinfo?.cron || null
+    },
+    cronLastRun() {
+      const last = this.cronInfo?.last_fire
+      return last && last.length ? last : this.$t('Never')
+    },
     version() {
       return this.$store.getters['getVersion']
     }
@@ -118,6 +146,41 @@ export default {
         <tr>
           <td>{{ $t('Uptime') }}</td>
           <td>{{ uptime.days }}{{ $t('d') }} {{ uptime.hours }}{{ $t('h') }} {{ uptime.minutes }}{{ $t('m') }}</td>
+        </tr>
+        <tr v-if="timeInfo">
+          <td>{{ $t('Local time') }}</td>
+          <td>
+            <div class="d-flex align-center justify-space-between ga-2">
+              <span>{{ localTime }}</span>
+              <VChip
+                :color="ntpStatus.color"
+                size="small"
+                variant="tonal"
+              >
+                {{ ntpStatus.text }}
+              </VChip>
+            </div>
+            <div class="text-body-small opacity-70">
+              {{ $t('Timezone') }}: {{ timezone }}
+            </div>
+          </td>
+        </tr>
+        <tr v-if="cronInfo">
+          <td>{{ $t('Schedule') }}</td>
+          <td>
+            <div>{{ $t('Rules') }}: {{ cronInfo.rules }}</div>
+            <div class="text-body-small opacity-70">
+              {{ $t('Last run') }}: {{ cronLastRun }}
+            </div>
+            <VAlert
+              v-if="cronInfo.last_error"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mt-1"
+              :text="cronInfo.last_error"
+            />
+          </td>
         </tr>
         <tr>
           <td>{{ $t('Memory usage') }}</td>
