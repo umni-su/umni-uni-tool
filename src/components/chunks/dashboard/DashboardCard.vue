@@ -78,6 +78,10 @@ export default {
       if (this.isBool) return this.state?.value ? this.$t('On') : this.$t('Off')
       return formatNumber(this.state)
     },
+    draftLabel() {
+      // Пока тянем слайдер, показываем локальное значение, а не серверное.
+      return formatNumber({value: this.draft, unit: this.state?.unit})
+    },
     errorText() {
       if (this.state?.error === 'not_found') return this.$t('Source not found')
       if (this.state?.error === 'unsupported') return this.$t('Widget unavailable')
@@ -248,7 +252,7 @@ export default {
 
       <template v-else-if="widget === 'slider' && hasRange">
         <div class="d-flex align-center justify-space-between mb-1">
-          <span class="text-headline-small font-weight-bold">{{ formatNumber(state) }}</span>
+          <span class="text-headline-small font-weight-bold">{{ draftLabel }}</span>
         </div>
         <VSlider
           v-model="draft"
