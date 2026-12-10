@@ -36,6 +36,8 @@ export default {
       return this.$store.getters.hasNtc1 || this.$store.getters.hasNtc2
     },
     dashboardSupported(){
+      const caps = this.$store.state.state.info?.capabilities
+      if (Array.isArray(caps)) return caps.includes('dashboard')
       return this.$store.getters['dashboard/isSupported']
     },
     dashboardPages(){

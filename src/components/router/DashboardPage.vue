@@ -39,6 +39,8 @@ export default {
       return this.$store.getters['dashboard/getPages']
     },
     supported() {
+      const caps = this.$store.state.state.info?.capabilities
+      if (Array.isArray(caps)) return caps.includes('dashboard')
       return this.$store.getters['dashboard/isSupported']
     },
     page() {
@@ -97,6 +99,9 @@ export default {
       this.getState()
     },
     pages() {
+      this.ensureRoute()
+    },
+    supported() {
       this.ensureRoute()
     }
   },

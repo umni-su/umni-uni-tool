@@ -92,12 +92,9 @@ const dashboardModule = {
         }
         return data
       } catch (error) {
-        if (guard()) {
-          commit('setSupported', false)
-          commit('setPages', [])
-          commit('setItems', {})
-        }
-        // 404 = прошивка без um_dashboard; это не ошибка сети.
+        // Сеть/404: не сбрасываем поддержку, иначе вкладка пропадёт при
+        // кратковременной ошибке. Признак неподдерживаемой прошивки —
+        // отсутствие capability `dashboard` в /api/systeminfo.
         console.warn('getDashboard error:', error)
         return null
       }
