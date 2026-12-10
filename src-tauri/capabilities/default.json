@@ -6,7 +6,6 @@
   ],
   "permissions": [
     "core:default",
-    "http:default",
     "store:default",
     "opener:default",
     "notification:default",

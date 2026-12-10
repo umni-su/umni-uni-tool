@@ -30,11 +30,43 @@ npm run tauri android dev
 
 Сборка проекта
 
-```
+```powershell
+# Windows: MSI/NSIS
 npm run tauri build
 
-npm run android build
+# Android: отдельные APK под arm64-v8a и armeabi-v7a
+npm run android:apk
+
+# Android: один universal APK (arm64-v8a + armeabi-v7a)
+npm run android:apk:universal
+
+# Android: AAB для магазинов приложений
+npm run android:aab
 ```
+
+Готовые Android-файлы копируются в
+`src-tauri/target/release/bundle/android/` и получают стабильные имена:
+
+```
+umni-uni-tool_<version>_android_arm64-v8a.apk
+umni-uni-tool_<version>_android_armeabi-v7a.apk
+umni-uni-tool_<version>_android_universal.apk
+umni-uni-tool_<version>_android_universal.aab
+```
+
+Для современных телефонов используйте `arm64-v8a`, для старых 32-битных —
+`armeabi-v7a`; universal APK подходит для обоих случаев, но весит больше. AAB
+нужен только магазинам приложений.
+
+Версия приложения задаётся в одном месте — `package.json`. Конфиг Tauri
+читает её оттуда (`"version": "../package.json"`), поэтому менять версию нужно
+только в `package.json`. Для магазинов и для обновления APK поверх старой
+версии поднимайте версию перед каждым релизом: Android `versionCode` выводится
+из этой же версии.
+
+Android-релиз собирается для `arm64-v8a` и `armeabi-v7a`; `x86`/`x86_64` в
+релиз не входят. Для release включены LTO, strip и `opt-level = "s"`. HTTPS в
+`reqwest` намеренно оставлен включённым.
 
 ### Syslog UDP-события
 
