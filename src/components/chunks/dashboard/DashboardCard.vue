@@ -1,8 +1,10 @@
 <script>
-import {formatNumber, iconOf, srcKind, srcRef} from '@/helpers/dashboard.js'
+import {formatNumber, iconOf, srcKind, srcRef, PANEL_SRC, PANEL_WIDGET} from '@/helpers/dashboard.js'
+import DashboardOpenThermPanel from '@/components/chunks/dashboard/DashboardOpenThermPanel.vue'
 
 export default {
   name: 'DashboardCard',
+  components: {DashboardOpenThermPanel},
   props: {
     card: {
       type: Object,
@@ -20,6 +22,10 @@ export default {
       type: Boolean,
       default: false
     },
+    resetting: {
+      type: Boolean,
+      default: false
+    },
     first: {
       type: Boolean,
       default: false
@@ -29,7 +35,7 @@ export default {
       default: false
     }
   },
-  emits: ['set', 'edit', 'remove', 'move-up', 'move-down'],
+  emits: ['set', 'set-src', 'reset', 'edit', 'remove', 'move-up', 'move-down'],
   data() {
     return {
       draft: 0,
@@ -40,10 +46,15 @@ export default {
     kind() {
       return srcKind(this.card.src)
     },
+    isPanel() {
+      return this.card.widget === PANEL_WIDGET || this.card.src === PANEL_SRC
+    },
     title() {
+      if (this.isPanel) return this.$t('Boiler')
       return this.meta?.description || srcRef(this.card.src)
     },
     subtitle() {
+      if (this.isPanel) return null
       return this.meta?.description ? srcRef(this.card.src) : null
     },
     icon() {
@@ -216,8 +227,17 @@ export default {
     </template>
 
     <VCardText class="pt-2">
+      <DashboardOpenThermPanel
+        v-if="isPanel"
+        :state="state"
+        :resetting="resetting"
+        :editing="editing"
+        @set="$emit('set-src', $event)"
+        @reset="$emit('reset')"
+      />
+
       <div
-        v-if="!state"
+        v-else-if="!state"
         class="text-body-medium opacity-60"
       >
         —

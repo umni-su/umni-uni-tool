@@ -24,6 +24,7 @@ export default {
       editorOpen: false,
       editorIndex: null,
       editorCard: null,
+      resetting: false,
       draft: {
         title: '',
         icon: '',
@@ -54,6 +55,9 @@ export default {
     },
     items() {
       return this.$store.getters['dashboard/getItems']
+    },
+    hasOpenTherm() {
+      return this.$store.getters.hasOpenTherm
     },
     consts() {
       return this.$store.getters['consts/getConsts']
@@ -179,6 +183,54 @@ export default {
       if (item && item.ok === false) {
         this.$store.commit('error', this.$t('Widget update failed'))
       }
+    },
+    async setSrcValue({src, value}) {
+      const res = await this.$store.dispatch('dashboard/setValues', [{src, value}])
+      if (!res?.success) {
+        this.$store.commit('error', res?.error || this.$t('Operation failed'))
+        return
+      }
+      const item = res.data?.items?.[src]
+      if (item && item.ok === false) {
+        this.$store.commit('error', this.$t('Widget update failed'))
+        return
+      }
+      // Группа ot:panel в ответе set не приходит — обновляем её отдельно.
+      await this.getState()
+    },
+    resetReasonText(reason) {
+      const messages = {
+        no_fault: this.$t('No active boiler fault'),
+        remote_reset_disabled: this.$t('Remote reset is disabled by the boiler'),
+        failed: this.$t('Boiler did not confirm reset'),
+        none: this.$t('Reset was not sent')
+      }
+      return messages[reason] || this.$t('Operation failed')
+    },
+    async resetBoilerError() {
+      if (this.resetting) return
+      this.resetting = true
+      let res
+      try {
+        res = await this.$store.dispatch('resetBoilerErrors')
+      } finally {
+        this.resetting = false
+      }
+
+      if (!res?.success) {
+        this.$store.commit('error', res?.error || this.$t('Operation failed'))
+        return
+      }
+
+      const reason = res.data?.reason
+      if (reason === 'ok') {
+        this.$store.commit('success', this.$t('Boiler error reset'))
+      } else if (reason === 'no_fault') {
+        this.$store.commit('info', this.$t('No active boiler fault'))
+      } else {
+        this.$store.commit('error', this.resetReasonText(reason))
+      }
+      await this.getState()
     },
     startEdit() {
       this.draft = {
@@ -459,9 +511,12 @@ export default {
               :state="stateFor(card)"
               :meta="metaFor(card)"
               :editing="editing"
+              :resetting="resetting"
               :first="index === 0"
               :last="index === cards.length - 1"
               @set="setValue(card, $event)"
+              @set-src="setSrcValue"
+              @reset="resetBoilerError"
               @edit="openEditCard(index)"
               @remove="removeCard(index)"
               @move-up="moveCard(index, -1)"
@@ -501,6 +556,7 @@ export default {
         v-model="editorOpen"
         :card="editorCard"
         :consts="consts"
+        :opentherm="hasOpenTherm"
         @save="applyCard"
       />
 

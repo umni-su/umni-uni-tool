@@ -23,6 +23,9 @@ export const LAYOUT_MAP = LAYOUTS.reduce((acc, item) => {
 
 export const WIDGETS = ['auto', 'slider', 'input', 'switch', 'stat']
 
+export const PANEL_SRC = 'ot:panel'
+export const PANEL_WIDGET = 'panel'
+
 export const DEFAULT_ICONS = {
   const: 'tune-variant',
   ot: 'thermometer'

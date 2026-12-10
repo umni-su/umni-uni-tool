@@ -2,6 +2,7 @@
 import ModalDialog from '@/components/chunks/ModalDialog.vue'
 import {
   LAYOUTS,
+  PANEL_SRC,
   WIDGETS,
   iconOf,
   isValidIcon,
@@ -23,6 +24,10 @@ export default {
     consts: {
       type: Array,
       default: () => []
+    },
+    opentherm: {
+      type: Boolean,
+      default: false
     }
   },
   emits: ['update:modelValue', 'save'],
@@ -30,6 +35,7 @@ export default {
     return {
       LAYOUTS,
       form: {
+        kind: 'const',
         src: '',
         layout: 'full',
         widget: 'auto',
@@ -40,6 +46,18 @@ export default {
   computed: {
     isNew() {
       return !this.card
+    },
+    isPanel() {
+      return this.form.kind === 'ot'
+    },
+    sourceOptions() {
+      const options = [
+        {title: this.$t('Constant'), value: 'const'}
+      ]
+      if (this.opentherm) {
+        options.push({title: this.$t('Boiler'), value: 'ot'})
+      }
+      return options
     },
     constOptions() {
       return this.consts.map(item => ({
@@ -87,11 +105,27 @@ export default {
   methods: {
     reset() {
       const card = this.card
+      const kind = card?.src?.startsWith('ot:') ? 'ot' : 'const'
       this.form = {
-        src: card?.src || (this.consts[0] ? `const:${this.consts[0].name}` : ''),
+        kind,
+        src: card?.src || (kind === 'ot'
+          ? PANEL_SRC
+          : (this.consts[0] ? `const:${this.consts[0].name}` : '')),
         layout: card?.layout || 'full',
-        widget: card?.widget || 'auto',
-        icon: card?.icon || ''
+        widget: card?.widget || (kind === 'ot' ? 'panel' : 'auto'),
+        icon: card?.icon || (kind === 'ot' ? 'thermostat' : '')
+      }
+    },
+    onKindChange(kind) {
+      this.form.kind = kind
+      if (kind === 'ot') {
+        this.form.src = PANEL_SRC
+        this.form.widget = 'panel'
+        this.form.layout = 'full'
+        if (!this.form.icon) this.form.icon = 'thermostat'
+      } else {
+        this.form.src = this.consts[0] ? `const:${this.consts[0].name}` : ''
+        this.form.widget = 'auto'
       }
     },
     save() {
@@ -99,7 +133,7 @@ export default {
       this.$emit('save', {
         src: this.form.src,
         layout: this.form.layout,
-        widget: this.form.widget,
+        widget: this.isPanel ? 'panel' : this.form.widget,
         icon: (this.form.icon || '').trim()
       })
     }
@@ -115,6 +149,18 @@ export default {
   >
     <div class="d-flex flex-column ga-4 py-2">
       <VSelect
+        :model-value="form.kind"
+        :items="sourceOptions"
+        item-title="title"
+        item-value="value"
+        :label="$t('Source type')"
+        density="comfortable"
+        hide-details
+        @update:model-value="onKindChange"
+      />
+
+      <VSelect
+        v-if="!isPanel"
         v-model="form.src"
         :items="constOptions"
         item-title="title"
@@ -125,7 +171,16 @@ export default {
         hide-details="auto"
       />
 
+      <VAlert
+        v-else
+        type="info"
+        variant="tonal"
+        density="compact"
+        :text="$t('Boiler panel hint')"
+      />
+
       <VSelect
+        v-if="!isPanel"
         v-model="form.widget"
         :items="widgetOptions"
         item-title="title"

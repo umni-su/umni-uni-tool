@@ -420,6 +420,32 @@ export default {
     }
   },
 
+  /** POST /api/opentherm/reset **/
+  async resetBoilerErrors({ commit, state }) {
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
+    try {
+      const data = await secureApiRequest(
+        'POST',
+        `http://${state.activeDevice.ip}${API}opentherm/reset`,
+        {},
+        commit,
+        undefined,
+        false,
+        guard
+      )
+
+      return guard() ? data : null
+    } catch (error) {
+      if (guard()) {
+        commit('setLoading', false)
+      }
+      console.error('resetBoilerErrors error:', error)
+      return null
+    }
+  },
+
   async getConf({ commit, state }, section) {
     if (!state.activeDevice?.ip) return null
 
