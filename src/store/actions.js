@@ -1,7 +1,7 @@
 import dateToStringDateTime from '@/helpers/dateToStringDateTime.js'
 import {invoke} from '@tauri-apps/api/core';
 import {storage} from '@/store/devices/device_store.js';
-import {API,authFields, secureApiRequest} from '@/helpers/api.js';
+import {API, authFields, bearerHeaders, secureApiRequest} from '@/helpers/api.js';
 
 async function uploadFirmware(url, file, commit = null) {
   if (commit) {
@@ -36,6 +36,11 @@ async function uploadFirmware(url, file, commit = null) {
 function deviceGuard(state) {
   const epoch = state.deviceEpoch
   return () => state.deviceEpoch === epoch
+}
+
+// um_backup принимает только Bearer-токен, admin-HMAC для /api/storage/* не работает.
+function storageHeaders(state) {
+  return bearerHeaders(state.activeDevice?.token)
 }
 
 export default {
@@ -863,6 +868,59 @@ export default {
       return res
     }
     return null
+  },
+
+  /** GET /api/storage/list (Bearer, um_backup) **/
+  async storageList({state, commit}) {
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
+    const data = await secureApiRequest(
+      'GET',
+      `http://${state.activeDevice.ip}${API}storage/list`,
+      null,
+      commit,
+      storageHeaders(state),
+      true,
+      guard
+    )
+    return guard() ? data : null
+  },
+
+  /** GET /api/storage/file?name=... -> Vec<u8> **/
+  async storageFetchFile({state}, name) {
+    if (!state.activeDevice?.ip) throw new Error('No active device')
+    const url = `http://${state.activeDevice.ip}${API}storage/file?name=${encodeURIComponent(name)}`
+    return invoke('fetch_storage_file', {
+      url,
+      headers: storageHeaders(state)
+    })
+  },
+
+  /** PUT /api/storage/file?name=... **/
+  async storageUploadFile({state}, {name, bytes}) {
+    if (!state.activeDevice?.ip) throw new Error('No active device')
+    const url = `http://${state.activeDevice.ip}${API}storage/file?name=${encodeURIComponent(name)}`
+    return invoke('upload_storage_file', {
+      url,
+      bytes,
+      headers: storageHeaders(state)
+    })
+  },
+
+  /** POST /api/storage/format **/
+  async storageFormat({state}) {
+    if (!state.activeDevice?.ip) throw new Error('No active device')
+    const url = `http://${state.activeDevice.ip}${API}storage/format`
+    return invoke('format_storage', {
+      url,
+      headers: storageHeaders(state)
+    })
+  },
+
+  /** Запись скачанных байтов на диск **/
+  async saveLocalFile(_, {path, bytes}) {
+    return invoke('save_local_file', {path, bytes})
   },
 
 }

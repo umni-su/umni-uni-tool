@@ -41,6 +41,12 @@ export async function authFields(url) {
   return { headers: { Authorization: `Bearer ${token}` } }
 }
 
+// Bearer-заголовок для endpoint'ов, которые не принимают admin-HMAC
+// (например, /api/storage/* из um_backup).
+export function bearerHeaders(token) {
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 /**
  *
  * @param method

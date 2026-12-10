@@ -215,6 +215,16 @@ fn is_allowed_host(host: &str, trusted: Option<&str>) -> bool {
     }
 }
 
+// Общая проверка адреса для raw-запросов к устройству (файлы, формат).
+fn ensure_allowed_host(app: &AppHandle, parsed_url: &url::Url) -> Result<(), String> {
+    let host = parsed_url.host_str().ok_or("No host in URL")?;
+    let trusted = trusted_server_host(app);
+    if !is_allowed_host(host, trusted.as_deref()) {
+        return Err(format!("Access Denied: {} is not a local address", host));
+    }
+    Ok(())
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RequestPayload {
@@ -419,6 +429,118 @@ async fn upload_firmware(
     let res_text = response.text().await.map_err(|e| e.to_string())?;
 
     Ok(res_text)
+}
+
+/// GET /api/storage/file?name=... — сырые байты файла.
+/// Возвращает Vec<u8> (в JS приходит массивом чисел), чтобы не гонять файл через JSON.
+#[tauri::command]
+async fn fetch_storage_file(
+    app: AppHandle,
+    url: String,
+    headers: Option<HashMap<String, String>>,
+) -> Result<Vec<u8>, String> {
+    let parsed_url = url::Url::parse(&url).map_err(|_| "Invalid URL")?;
+    ensure_allowed_host(&app, &parsed_url)?;
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut request = client.get(parsed_url);
+    if let Some(hdrs) = headers {
+        request = apply_headers(request, &hdrs);
+    }
+
+    let response = request.send().await.map_err(|e| e.to_string())?;
+    let status = response.status();
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+
+    if !status.is_success() {
+        return Err(String::from_utf8_lossy(&bytes).to_string());
+    }
+
+    Ok(bytes.to_vec())
+}
+
+/// PUT /api/storage/file?name=... — загрузка/замена файла сырыми байтами.
+#[tauri::command]
+async fn upload_storage_file(
+    app: AppHandle,
+    url: String,
+    bytes: Vec<u8>,
+    headers: Option<HashMap<String, String>>,
+) -> Result<Value, String> {
+    let parsed_url = url::Url::parse(&url).map_err(|_| "Invalid URL")?;
+    ensure_allowed_host(&app, &parsed_url)?;
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut request = client
+        .put(parsed_url)
+        .header(reqwest::header::CONTENT_TYPE, "application/octet-stream")
+        .body(bytes);
+
+    if let Some(hdrs) = headers {
+        request = apply_headers(request, &hdrs);
+    }
+
+    let response = request.send().await.map_err(|e| e.to_string())?;
+    let status = response.status();
+    let text = response.text().await.map_err(|e| e.to_string())?;
+
+    match serde_json::from_str::<Value>(&text) {
+        Ok(value) => Ok(value),
+        Err(_) => Err(format!("HTTP {}: {}", status.as_u16(), text)),
+    }
+}
+
+/// POST /api/storage/format — форматирование раздела с подтверждением.
+#[tauri::command]
+async fn format_storage(
+    app: AppHandle,
+    url: String,
+    headers: Option<HashMap<String, String>>,
+) -> Result<Value, String> {
+    let parsed_url = url::Url::parse(&url).map_err(|_| "Invalid URL")?;
+    ensure_allowed_host(&app, &parsed_url)?;
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut request = client
+        .post(parsed_url)
+        .header("X-UMNI-Confirm", "FORMAT");
+
+    if let Some(hdrs) = headers {
+        request = apply_headers(request, &hdrs);
+    }
+
+    let response = request.send().await.map_err(|e| e.to_string())?;
+    let status = response.status();
+    let text = response.text().await.map_err(|e| e.to_string())?;
+
+    match serde_json::from_str::<Value>(&text) {
+        Ok(value) => Ok(value),
+        Err(_) => Err(format!("HTTP {}: {}", status.as_u16(), text)),
+    }
+}
+
+/// Сохранение скачанных байтов на диск (путь выбирает пользователь в диалоге).
+#[tauri::command]
+async fn save_local_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
+    let path = std::path::PathBuf::from(path);
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+    }
+    std::fs::write(path, bytes).map_err(|e| e.to_string())
 }
 
 fn emit_devices_snapshot(app: &AppHandle, devices: &Mutex<HashMap<String, DiscoveredDevice>>) {
@@ -736,11 +858,16 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             start_mdns_discovery,
             restart_mdns_discovery,
             secure_request,
             upload_firmware,
+            fetch_storage_file,
+            upload_storage_file,
+            format_storage,
+            save_local_file,
             start_syslog_listener,
             stop_syslog_listener
         ])

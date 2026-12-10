@@ -6,11 +6,12 @@ import IpTypeSelect from '@/components/chunks/IpTypeSelect.vue';
 import {invoke} from '@tauri-apps/api/core';
 import MaintenanceCard from '@/components/chunks/MaintenanceCard.vue';
 import SmartServerCard from '@/components/chunks/SmartServerCard.vue';
+import BackupCard from '@/components/chunks/BackupCard.vue';
 
 
 export default {
   name: 'SettingsPage',
-  components: {MaintenanceCard, SmartServerCard, IpTypeSelect, RebootConfirmation, NetworkModeSelect, DebugCard},
+  components: {BackupCard, MaintenanceCard, SmartServerCard, IpTypeSelect, RebootConfirmation, NetworkModeSelect, DebugCard},
   data() {
     return {
       tab: 'main',
@@ -266,6 +267,11 @@ export default {
                 />
                 <VTab
                   border="0"
+                  value="backup"
+                  :text="$t('Backup')"
+                />
+                <VTab
+                  border="0"
                   value="smart-server"
                   :text="$t('Smart Server')"
                 />
@@ -425,6 +431,12 @@ export default {
                       {{ $t('Maintenance') }}
                     </div>
                     <MaintenanceCard class="mt-4" />
+                  </VTabsWindowItem>
+                  <VTabsWindowItem value="backup">
+                    <div class="text-title-large mb-4 font-weight-bold">
+                      {{ $t('Backup and restore') }}
+                    </div>
+                    <BackupCard class="mt-4" />
                   </VTabsWindowItem>
                   <VTabsWindowItem value="smart-server">
                     <SmartServerCard />

@@ -9,6 +9,7 @@
     "http:default",
     "store:default",
     "opener:default",
-    "notification:default"
+    "notification:default",
+    "dialog:default"
   ]
 }
