@@ -150,7 +150,24 @@ export default {
       return this.constsByName[srcRef(card.src)] || null
     },
     stateFor(card) {
-      return this.items[card?.src] || null
+      const cached = this.items[card?.src]
+      if (cached) return cached
+
+      // Новая карточка ещё не попала в /state (он резолвит сохранённый layout).
+      // Для const берём метаданные из уже загруженного списка констант.
+      if (!card?.src?.startsWith('const:')) return null
+      const item = this.constsByName[srcRef(card.src)]
+      if (!item) return null
+      return {
+        ok: true,
+        kind: item.type === 'bool' ? 'bool' : 'number',
+        value: item.value,
+        min: item.min,
+        max: item.max,
+        step: item.step,
+        unit: item.unit,
+        ro: false
+      }
     },
     async setValue(card, value) {
       const res = await this.$store.dispatch('dashboard/setValues', [{src: card.src, value}])
@@ -229,6 +246,7 @@ export default {
 
       if (res?.success) {
         this.editing = false
+        await this.getState()
         this.$store.commit('success', this.$t('Saved'))
       } else {
         this.$store.commit('error', this.apiError(res))
@@ -391,26 +409,34 @@ export default {
           class="mb-4"
         >
           <VCardText class="d-flex flex-wrap ga-4">
-            <VTextField
-              v-model="draft.title"
-              :label="$t('Title')"
-              :error-messages="titleError"
-              density="compact"
-              hide-details="auto"
-              style="max-width: 320px"
-              @update:model-value="dirty = true"
-            />
-            <VTextField
-              v-model="draft.icon"
-              :label="$t('Icon')"
-              :error-messages="pageIconError"
-              :hint="$t('MDI icon name without mdi- prefix')"
-              persistent-hint
-              density="compact"
-              hide-details="auto"
-              style="max-width: 320px"
-              @update:model-value="dirty = true"
-            />
+            <VContainer fluid>
+              <VRow>
+                <VCol>
+                  <VTextField
+                    v-model="draft.title"
+                    :label="$t('Title')"
+                    :error-messages="titleError"
+                    density="compact"
+                    hide-details="auto"
+                    persistent-hint
+                    @update:model-value="dirty = true"
+                  />
+                </VCol>
+                <VCol>
+                  <VTextField
+                    v-model="draft.icon"
+                    :label="$t('Icon')"
+                    :error-messages="pageIconError"
+                    :hint="$t('MDI icon name without mdi- prefix')"
+                    persistent-hint
+                    density="compact"
+                    hide-details="auto"
+                    style="max-width: 320px"
+                    @update:model-value="dirty = true"
+                  />
+                </VCol>
+              </VRow>
+            </VContainer>
           </VCardText>
         </VCard>
 

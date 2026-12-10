@@ -8,6 +8,8 @@ const ICON_RE = /^[a-z0-9-]*$/
 /** Пресеты ширины: cols (мобильный) / md (desktop). */
 export const LAYOUTS = [
   {value: 'full', title: '12/12', cols: 12, md: 12},
+  {value: 'two-thirds', title: '12/8', cols: 12, md: 8},
+  {value: 'three-quarters', title: '12/9', cols: 12, md: 9},
   {value: 'half', title: '12/6', cols: 12, md: 6},
   {value: 'third', title: '12/4', cols: 12, md: 4},
   {value: 'quarter', title: '12/3', cols: 12, md: 3},

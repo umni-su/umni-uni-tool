@@ -42,7 +42,17 @@ const dashboardModule = {
     },
     mergeItems(state, items) {
       if (!items || typeof items !== 'object') return
-      state.items = {...state.items, ...items}
+      const next = {...state.items}
+      for (const [src, item] of Object.entries(items)) {
+        if (!item || typeof item !== 'object') {
+          next[src] = item
+          continue
+        }
+        // Сервер может прислать частичный элемент (например, только ok) —
+        // метаданные (kind/min/max/step/unit) сохраняем.
+        next[src] = {...(next[src] || {}), ...item}
+      }
+      state.items = next
     },
     setSupported(state, supported) {
       state.supported = supported
@@ -242,7 +252,7 @@ const dashboardModule = {
      * Установить значения виджетов.
      * @param items [{src, value}]
      */
-    async setValues({commit, rootState}, items) {
+    async setValues({commit, state, rootState}, items) {
       const device = rootState.activeDevice
       if (!device?.ip || !Array.isArray(items) || items.length === 0) {
         return {success: false, error: 'Nothing to set'}
@@ -262,7 +272,19 @@ const dashboardModule = {
           guard
         )
         if (guard() && data?.success && data.data?.items) {
-          commit('mergeItems', data.data.items)
+          // Старые прошивки отвечают только {ok:true}; подставляем запрошенное
+          // значение, чтобы карточка не теряла value до следующего поллинга.
+          const requested = new Map(items.map(item => [item.src, item.value]))
+          const updates = {}
+          for (const [src, item] of Object.entries(data.data.items)) {
+            const merged = {...(state.items[src] || {}), ...(item || {})}
+            if (item?.ok && !Object.prototype.hasOwnProperty.call(item, 'value')) {
+              const value = requested.get(src)
+              merged.value = merged.kind === 'bool' ? !!value : value
+            }
+            updates[src] = merged
+          }
+          commit('mergeItems', updates)
         }
         return data
       } catch (error) {

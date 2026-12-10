@@ -92,7 +92,7 @@ export default {
       this.syncDraft()
     },
     'state.min'() {
-      this.syncDraft()
+      if (!this.dragging) this.syncDraft()
     }
   },
   created() {
