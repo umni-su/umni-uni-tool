@@ -435,8 +435,8 @@ export default {
       state.pairs[index] = pair
     }
   },
-  deletePair(state, pair){
-    const index = state.pairs.findIndex(pair.id)
+  deletePair(state, id){
+    const index = state.pairs.findIndex(p => p.id === id)
     if(index > -1){
       state.pairs.splice(index, 1)
     }

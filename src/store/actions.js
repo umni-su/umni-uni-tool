@@ -923,6 +923,31 @@ export default {
     return null
   },
 
+  /**
+   * DELETE /api/trust/peer?id=<id> — удалить доверенное устройство.
+   * Удаление одностороннее: на стороне peer-а запись остаётся, поэтому
+   * пользователю нужно напомнить удалить это устройство и там.
+   */
+  async trustPairDelete({commit, state}, device){
+    if (!state.activeDevice?.ip || !device?.id) return null
+
+    const guard = deviceGuard(state)
+    const res = await secureApiRequest(
+      'DELETE',
+      `http://${state.activeDevice.ip}${API}trust/peer?id=${encodeURIComponent(device.id)}`,
+      null,
+      commit,
+      undefined,
+      false,
+      guard
+    )
+    if(guard() && res?.success) {
+      commit('deletePair', device.id)
+      return res
+    }
+    return null
+  },
+
   /** GET /api/storage/list (Bearer, um_backup) **/
   async storageList({state, commit}) {
     if (!state.activeDevice?.ip) return null
