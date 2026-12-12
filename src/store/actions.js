@@ -506,6 +506,32 @@ export default {
     }
   },
 
+  /** POST /api/webhooks/test **/
+  async testWebhook({ commit, state }) {
+    if (!state.activeDevice?.ip) return null
+
+    const guard = deviceGuard(state)
+    try {
+      const data = await secureApiRequest(
+        'POST',
+        `http://${state.activeDevice.ip}${API}webhooks/test`,
+        {},
+        commit,
+        undefined,
+        false,
+        guard
+      )
+
+      return guard() && data?.success ? data : null
+    } catch (error) {
+      if (guard()) {
+        commit('setLoading', false)
+      }
+      console.error('testWebhook error:', error)
+      return null
+    }
+  },
+
   /** POST /api/switch **/
   async switchRelay({ commit, state }, { mode, index, level }) {
     if (!state.activeDevice?.ip) return null

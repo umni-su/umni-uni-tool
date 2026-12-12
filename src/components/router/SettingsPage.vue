@@ -44,13 +44,22 @@ export default {
           wifi_sta_netmask: null,
           wifi_sta_password: null,
           wifi_sta_ssid: null
-        }
-      }
+        },
+        webhook_en: false,
+        webhook_url: ''
+      },
+      testingWebhook: false
     }
   },
   computed: {
     activeDevice(){
       return this.$store.getters['getActiveDevice'];
+    },
+    hasWebhooks(){
+      return this.$store.getters['hasCapability']('webhooks');
+    },
+    webhookUrlValid(){
+      return this.settingsData.webhook_url === '' || /^https?:\/\/[^\s]+$/i.test(this.settingsData.webhook_url)
     },
     settings(){
       return this.$store.getters['getDeviceConfiguration']
@@ -74,10 +83,10 @@ export default {
       return this.isValidIp(this.settingsData.network.wifi_sta_gateway)
     },
     ethConfigurationInvalid(){
-      return this.settingsData?.network?.eth_ip_type === 3 && (!this.validIpEth || !this.validMaskEth || !this.validGwEth)
+      return this.settingsData?.network?.eth_ip_type === 2 && (!this.validIpEth || !this.validMaskEth || !this.validGwEth)
     },
     wifiConfigurationInvalid(){
-      return this.settingsData?.network?.wifi_sta_ip_type === 3 && (!this.validIpWifi || !this.validMaskWifi || !this.validGwWifi)
+      return this.settingsData?.network?.wifi_sta_ip_type === 2 && (!this.validIpWifi || !this.validMaskWifi || !this.validGwWifi)
     }
   },
   watch: {
@@ -108,13 +117,13 @@ export default {
         this.settingsData.network = {
           ...this.settingsData.network,
           ...{
-            network_mode: newVal.network_mode,
-            eth_ip_type: newVal.eth_ip_type,
+            network_mode: newVal.network_mode ?? 1,
+            eth_ip_type: newVal.eth_ip_type ?? 1,
             eth_netmask: newVal.eth_netmask,
             eth_ip: newVal.eth_ip,
             eth_gateway:newVal.eth_gateway,
             eth_dns: newVal.eth_dns,
-            wifi_sta_ip_type: newVal.wifi_sta_ip_type,
+            wifi_sta_ip_type: newVal.wifi_sta_ip_type ?? 1,
             wifi_sta_dns: newVal.wifi_sta_dns,
             wifi_sta_gateway: newVal.wifi_sta_gateway,
             wifi_sta_ip: newVal.wifi_sta_ip,
@@ -123,6 +132,8 @@ export default {
             wifi_sta_ssid: newVal.wifi_sta_ssid,
           }
         }
+        this.settingsData.webhook_en = newVal.webhook_en ?? false
+        this.settingsData.webhook_url = newVal.webhook_url ?? ''
       }
     }
   },
@@ -135,13 +146,15 @@ export default {
       if(mode === 1) {
         // ETH
         const eth_type = this.settingsData.network.eth_ip_type
-        if(eth_type === 0) {
+        if(eth_type === 1) {
           // DHCP
           return {
+            network_mode: mode,
             eth_ip_type: this.settingsData.network.eth_ip_type
           }
         } else {
           return {
+            network_mode: mode,
             eth_ip_type: this.settingsData.network.eth_ip_type,
             eth_netmask: this.settingsData.network.eth_netmask,
             eth_ip: this.settingsData.network.eth_ip,
@@ -152,13 +165,17 @@ export default {
       } else {
         // WIFI AS DEFAULT
         const wifi_type = this.settingsData.network.wifi_sta_ip_type
-        if(wifi_type === 0) {
+        if(wifi_type === 1) {
           // DHCP
           return {
-            wifi_sta_ip_type: this.settingsData.network.wifi_sta_ip_type
+            network_mode: mode,
+            wifi_sta_ip_type: this.settingsData.network.wifi_sta_ip_type,
+            wifi_sta_ssid: this.settingsData.network.wifi_sta_ssid,
+            wifi_sta_password: this.settingsData.network.wifi_sta_password,
           }
         } else {
           return {
+            network_mode: mode,
             wifi_sta_ip_type: this.settingsData.network.wifi_sta_ip_type,
             wifi_sta_dns: this.settingsData.network.wifi_sta_dns,
             wifi_sta_gateway: this.settingsData.network.wifi_sta_gateway,
@@ -186,15 +203,46 @@ export default {
       }
     },
     async saveSettings(section){
-      const serverData = section === 'newtork' ? this.getNetworkConfigurationForServer() : this.settingsData[section];
+      const serverData = section === 'network' ? this.getNetworkConfigurationForServer() : this.settingsData[section];
       const newDeviceWithToken = {...{},...this.activeDevice}
-      newDeviceWithToken.token = serverData.token
+      if (serverData.token !== undefined) {
+        newDeviceWithToken.token = serverData.token
+      }
       await this.$store.commit('saveDevice', newDeviceWithToken)
       const res = await this.$store.dispatch('saveDeviceConfiguration', serverData)
       if(res?.success){
         this.$store.commit('success', this.$t('Saved'))
+        await this.$refs.reboot.reboot()
+      } else {
+        this.$store.commit('error', this.$t('Save failed'))
       }
-      await this.$refs.reboot.reboot()
+    },
+    async saveWebhook(){
+      const ok = await this.$store.dispatch('saveSetting', {
+        setting: 'webhook',
+        values: {
+          en: this.settingsData.webhook_en,
+          url: this.settingsData.webhook_url ?? ''
+        }
+      })
+      if(ok?.success){
+        this.$store.commit('success', this.$t('Saved'))
+      } else {
+        this.$store.commit('error', this.$t('Save failed'))
+      }
+    },
+    async testWebhook(){
+      this.testingWebhook = true
+      try {
+        const res = await this.$store.dispatch('testWebhook')
+        if(res?.success){
+          this.$store.commit('success', this.$t('Test webhook sent successfully'))
+        } else {
+          this.$store.commit('error', this.$t('Test webhook failed'))
+        }
+      } finally {
+        this.testingWebhook = false
+      }
     },
     async initScanner() {
       this.$store.commit('setScanMode', true);
@@ -259,6 +307,12 @@ export default {
                   border="0"
                   value="network"
                   :text="$t('Network')"
+                />
+                <VTab
+                  v-if="hasWebhooks"
+                  border="0"
+                  value="webhooks"
+                  :text="$t('Webhooks')"
                 />
                 <VTab
                   border="0"
@@ -357,7 +411,7 @@ export default {
                         v-model="settingsData.network.eth_ip_type"
                         class="mt-4"
                       />
-                      <VSheet v-if="settingsData.network.eth_ip_type === 3">
+                      <VSheet v-if="settingsData.network.eth_ip_type === 2">
                         <VTextField
                           v-model="settingsData.network.eth_ip"
                           class="mt-4"
@@ -396,7 +450,7 @@ export default {
                         class="mt-4"
                         :label="$t('SSID password')"
                       />
-                      <VSheet v-if="settingsData.network.wifi_sta_ip_type === 3">
+                      <VSheet v-if="settingsData.network.wifi_sta_ip_type === 2">
                         <VTextField
                           v-model="settingsData.network.wifi_sta_ip"
                           class="mt-4"
@@ -425,6 +479,44 @@ export default {
                       :text="$t('Save')"
                       @click="saveSettings('network')"
                     />
+                  </VTabsWindowItem>
+                  <VTabsWindowItem
+                    v-if="hasWebhooks"
+                    value="webhooks"
+                  >
+                    <div class="text-title-large mb-4 font-weight-bold">
+                      {{ $t('Webhooks') }}
+                    </div>
+                    <VSwitch
+                      v-model="settingsData.webhook_en"
+                      class="mb-4"
+                      :label="$t('Use webhooks')"
+                    />
+                    <VTextField
+                      v-model="settingsData.webhook_url"
+                      type="url"
+                      class="mb-4"
+                      :label="$t('Webhook address')"
+                      placeholder="https://example.com/webhook"
+                      :error="!webhookUrlValid"
+                      :error-messages="!webhookUrlValid ? [$t('Invalid URL')] : []"
+                    />
+                    <div class="d-flex flex-wrap ga-2">
+                      <VBtn
+                        prepend-icon="mdi-content-save"
+                        :text="$t('Save')"
+                        :disabled="!webhookUrlValid"
+                        @click="saveWebhook"
+                      />
+                      <VBtn
+                        variant="tonal"
+                        prepend-icon="mdi-send"
+                        :text="$t('Send test')"
+                        :loading="testingWebhook"
+                        :disabled="!webhookUrlValid || !settingsData.webhook_url"
+                        @click="testWebhook"
+                      />
+                    </div>
                   </VTabsWindowItem>
                   <VTabsWindowItem value="maintenance">
                     <div class="text-title-large mb-4 font-weight-bold">
