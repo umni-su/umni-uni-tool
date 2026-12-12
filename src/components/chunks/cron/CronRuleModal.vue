@@ -322,7 +322,7 @@ export default {
     <VProgressLinear
       v-if="saving"
       indeterminate
-      class="mb-4"
+      class="mt-4"
     />
     <VTextField
       v-model="form.name"
@@ -404,13 +404,15 @@ export default {
       chips
       closable-chips
       clearable
+      class="mb-4"
     />
 
     <VCard
       v-for="cap in selectedCaps"
       :key="cap"
-      variant="outlined"
-      class="mb-4"
+      variant="text"
+      class="mb-4 border-dashed"
+      border="md"
     >
       <VCardText>
         <div class="text-body-large font-weight-bold mb-2">
@@ -464,7 +466,7 @@ export default {
           </div>
           <VBtn
             density="comfortable"
-            variant="text"
+            variant="outlined"
             prepend-icon="mdi-plus"
             :text="$t('Cron add const')"
             @click="addConst"
