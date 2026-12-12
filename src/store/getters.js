@@ -89,6 +89,10 @@ export default {
   getSystemInfo(state) {
     return state.state.info
   },
+  areAutomationsEnabled(state) {
+    // Старые прошивки не отдают поле — считаем автоматизации включёнными.
+    return state.state.info?.automations_enabled !== false
+  },
   getHostname(state) {
     return state.activeDevice?.hostname || null
   },

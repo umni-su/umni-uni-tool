@@ -1,6 +1,13 @@
 <script>
 export default {
   name: 'IpTypeSelect',
+  props: {
+    modelValue: {
+      type: Number,
+      default: 1
+    }
+  },
+  emits: ['update:modelValue'],
   data(){
     return {
       items: [
@@ -12,8 +19,17 @@ export default {
           title: this.$t('Static'),
           value: 2
         }
-      ],
-      selected: null
+      ]
+    }
+  },
+  computed: {
+    selected: {
+      get() {
+        return this.modelValue
+      },
+      set(value) {
+        this.$emit('update:modelValue', value)
+      }
     }
   }
 }

@@ -2,18 +2,23 @@
 
 import AutomationModal from '@/components/chunks/automations/AutomationModal.vue';
 import AutomationListItem from '@/components/chunks/automations/AutomationListItem.vue';
+import RebootConfirmation from '@/components/RebootConfirmation.vue';
 
 export default {
   name: 'AutomationsPage',
-  components: {AutomationListItem, AutomationModal},
+  components: {AutomationListItem, AutomationModal, RebootConfirmation},
   data(){
     return {
-      open:false
+      open:false,
+      automationsSaving: false
     }
   },
   computed: {
     automations(){
       return this.$store.getters['getAutomations']
+    },
+    automationsEnabled(){
+      return this.$store.getters['areAutomationsEnabled']
     }
   },
   watch: {
@@ -57,6 +62,28 @@ export default {
       } else {
         this.$store.commit('error', this.$t('Delete failed'))
       }
+    },
+    async onToggleAutomations(enabled){
+      if(this.automationsSaving) return
+      this.automationsSaving = true
+      try {
+        const res = await this.$store.dispatch('saveSetting', {
+          setting: 'automations',
+          values: {en: enabled}
+        })
+        if(!res?.success){
+          this.$store.commit('error', this.$t('Save failed'))
+          return
+        }
+        this.$store.commit('success', this.$t('Saved'))
+        // systeminfo читает флаг из NVS, поэтому обновляем состояние до перезагрузки
+        await this.$store.dispatch('getSystemInfo').catch(()=>{})
+        if(res.data?.reboot_required){
+          await this.$refs.reboot.reboot()
+        }
+      } finally {
+        this.automationsSaving = false
+      }
     }
   }
 }
@@ -83,6 +110,32 @@ export default {
         {{ $t('Automations') }}
       </template>
       <VCardText>
+        <div class="d-flex align-center justify-space-between ga-4 mb-4">
+          <div>
+            <div class="text-body-1">
+              {{ $t('Local automations') }}
+            </div>
+            <div class="text-body-small opacity-70">
+              {{ $t('When disabled, the device does not execute automation rules.') }}
+            </div>
+          </div>
+          <VSwitch
+            :model-value="automationsEnabled"
+            :loading="automationsSaving"
+            :disabled="automationsSaving"
+            color="primary"
+            hide-details
+            @update:model-value="onToggleAutomations"
+          />
+        </div>
+        <VAlert
+          v-if="!automationsEnabled"
+          type="warning"
+          variant="tonal"
+          class="mb-4"
+        >
+          {{ $t('Local automations are disabled. Rules are available for viewing and editing, but the device does not execute them.') }}
+        </VAlert>
         <VList>
           <AutomationListItem
             v-for="automation in automations"
@@ -96,6 +149,7 @@ export default {
       </VCardText>
     </VCard>
     <AutomationModal v-model="open" />
+    <RebootConfirmation ref="reboot" />
   </VSheet>
 </template>
 
