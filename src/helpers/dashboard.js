@@ -70,9 +70,9 @@ export function isValidSrc(src) {
 }
 
 /** Числовое значение для плитки (bool переводит компонент через i18n). */
-export function formatNumber(state) {
+export function formatNumber(state, digits = 3) {
   const value = Number(state?.value)
   if (!Number.isFinite(value)) return '—'
-  const rounded = Number(value.toFixed(3))
+  const rounded = Number(value.toFixed(digits))
   return state.unit ? `${rounded} ${state.unit}` : String(rounded)
 }

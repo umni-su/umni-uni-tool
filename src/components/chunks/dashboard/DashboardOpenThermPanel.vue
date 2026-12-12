@@ -62,13 +62,13 @@ export default {
       return !!this.fields.reset_pending?.value
     },
     temperatureLabel() {
-      return formatNumber(this.fields.boiler_temperature)
+      return formatNumber(this.fields.boiler_temperature, 1)
     },
     chLabel() {
-      return formatNumber({value: this.chDraft, unit: this.ch?.unit})
+      return formatNumber({value: this.chDraft, unit: this.ch?.unit}, 1)
     },
     dhwLabel() {
-      return formatNumber({value: this.dhwDraft, unit: this.dhw?.unit})
+      return formatNumber({value: this.dhwDraft, unit: this.dhw?.unit}, 1)
     },
     chMin() {
       return this.numberOr(this.ch?.min, 0)
@@ -121,8 +121,11 @@ export default {
       this.dhwOn = !!this.fields.dhw_en?.value
     },
     commitField(name, value) {
-      const number = Number(value)
+      let number = Number(value)
       if (!Number.isFinite(number)) return
+      if (name === 'ch_sp' || name === 'dhw_sp') {
+        number = Number(number.toFixed(1))
+      }
       this.$emit('set', {src: `ot:${name}`, value: number})
     },
     toggleCh() {
@@ -140,6 +143,23 @@ export default {
     endDhw() {
       this.dhwDragging = false
       this.commitField('dhw_sp', this.dhwDraft)
+    },
+    stepValue(draftKey, delta, min, max, step) {
+      let next = Number(this[draftKey]) + delta * step
+      next = Math.min(max, Math.max(min, next))
+      return Number(next.toFixed(1))
+    },
+    changeCh(delta) {
+      const next = this.stepValue('chDraft', delta, this.chMin, this.chMax, this.chStep)
+      this.chDraft = next
+      if (next === Number(this.ch?.value)) return
+      this.commitField('ch_sp', next)
+    },
+    changeDhw(delta) {
+      const next = this.stepValue('dhwDraft', delta, this.dhwMin, this.dhwMax, this.dhwStep)
+      this.dhwDraft = next
+      if (next === Number(this.dhw?.value)) return
+      this.commitField('dhw_sp', next)
     }
   }
 }
@@ -200,15 +220,6 @@ export default {
       v-if="ch"
       class="d-flex align-center ga-3"
     >
-      <VBtn
-        :icon="chOn ? 'mdi-fire' : 'mdi-fire-off'"
-        :color="chOn ? 'orange' : 'default'"
-        variant="tonal"
-        rounded="pill"
-        size="large"
-        :title="chOn ? $t('Turn off heating') : $t('Turn on heating')"
-        @click="toggleCh"
-      />
       <div class="flex-grow-1">
         <div class="d-flex align-center justify-space-between">
           <span class="text-body-medium opacity-70">{{ $t('Heating') }}</span>
@@ -225,7 +236,26 @@ export default {
           color="orange"
           @start="chDragging = true"
           @end="endCh"
-        />
+        >
+          <template #prepend>
+            <VBtn
+              icon="mdi-minus"
+              size="small"
+              density="comfortable"
+              :disabled="chDraft <= chMin"
+              @click="changeCh(-1)"
+            />
+          </template>
+          <template #append>
+            <VBtn
+              icon="mdi-plus"
+              size="small"
+              density="comfortable"
+              :disabled="chDraft >= chMax"
+              @click="changeCh(1)"
+            />
+          </template>
+        </VSlider>
       </div>
     </div>
 
@@ -233,15 +263,6 @@ export default {
       v-if="dhwPresent && dhw"
       class="d-flex align-center ga-3 mt-2"
     >
-      <VBtn
-        :icon="dhwOn ? 'mdi-water' : 'mdi-water-off'"
-        :color="dhwOn ? 'primary' : 'default'"
-        variant="tonal"
-        rounded="pill"
-        size="large"
-        :title="dhwOn ? $t('Turn off hot water') : $t('Turn on hot water')"
-        @click="toggleDhw"
-      />
       <div class="flex-grow-1">
         <div class="d-flex align-center justify-space-between">
           <span class="text-body-medium opacity-70">{{ $t('Hot water') }}</span>
@@ -258,9 +279,57 @@ export default {
           color="primary"
           @start="dhwDragging = true"
           @end="endDhw"
-        />
+        >
+          <template #prepend>
+            <VBtn
+              icon="mdi-minus"
+              size="small"
+              density="comfortable"
+              :disabled="dhwDraft <= dhwMin"
+              @click="changeDhw(-1)"
+            />
+          </template>
+          <template #append>
+            <VBtn
+              icon="mdi-plus"
+              size="small"
+              density="comfortable"
+              :disabled="dhwDraft >= dhwMax"
+              @click="changeDhw(1)"
+            />
+          </template>
+        </VSlider>
       </div>
     </div>
+
+    <VDivider class="my-3" />
+
+    <VContainer class="pa-0" fluid>
+      <VRow>
+        <VCol cols="12" md="6">
+          <VBtn
+            block
+          :prepend-icon="chOn ? 'mdi-fire' : 'mdi-fire-off'"
+          :color="chOn ? 'orange' : 'default'"
+          variant="tonal"
+          rounded="pill"
+          :text="chOn ? $t('Turn off heating') : $t('Turn on heating')"
+          @click="toggleCh"
+        />
+        </VCol>
+        <VCol cols="12" md="6">
+          <VBtn
+            block
+            :prepend-icon="dhwOn ? 'mdi-water' : 'mdi-water-off'"
+            :color="dhwOn ? 'primary' : 'default'"
+            variant="tonal"
+            rounded="pill"
+            :text="dhwOn ? $t('Turn off hot water') : $t('Turn on hot water')"
+            @click="toggleDhw"
+          />
+        </VCol>
+      </VRow>
+    </VContainer>
 
     <VDivider class="my-3" />
 
