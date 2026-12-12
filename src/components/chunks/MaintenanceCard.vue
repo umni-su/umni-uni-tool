@@ -85,14 +85,6 @@ export default {
 
 <template>
   <VSheet>
-    <VAlert
-      variant="tonal"
-      color="primary"
-      icon="mdi-information"
-      class="mb-4"
-    >
-      {{ $t('The file name must begin with umni-uni') }}
-    </VAlert>
     <VFileInput
       v-model="file"
       :label="$t('Choose firmware')"
