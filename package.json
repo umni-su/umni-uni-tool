@@ -1,12 +1,12 @@
 {
   "name": "umni-uni",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "links": {
     "site": "https://umni.su",
     "docs": "https://docs.umni.su",
-    "api": "https://docs.umni.su/books/prosivka-umni-uni/page/rest-api-v10"
+    "api": "https://docs.umni.su/docs/umni-uni/rest-api/"
   },
   "scripts": {
     "dev": "vite",
