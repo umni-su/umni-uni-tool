@@ -14,6 +14,7 @@ import ConstsPage from '@/components/router/ConstsPage.vue';
 import TrustDevicesPage from '@/components/router/TrustDevicesPage.vue';
 import LogPage from '@/components/router/LogPage.vue';
 import DashboardPage from '@/components/router/DashboardPage.vue';
+import VoicePage from '@/components/router/VoicePage.vue';
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -91,6 +92,11 @@ const router = createRouter({
       path: '/logs',
       name: 'logs',
       component: LogPage
+    },
+    {
+      path: '/voice',
+      name: 'voice',
+      component: VoicePage
     },
 
   ],

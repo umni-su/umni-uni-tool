@@ -116,6 +116,14 @@ export default {
         :to="{name: 'logs'}"
         :title="$t('Logs')"
       />
+      <VListSubheader>
+        {{ $t('Smart Server') }}
+      </VListSubheader>
+      <VListItem
+        prepend-icon="mdi-microphone-outline"
+        :to="{name: 'voice'}"
+        :title="$t('Voice assistant')"
+      />
 
       <DebugSwitcher
         as-list-item

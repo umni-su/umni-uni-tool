@@ -2,7 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { storage as deviceStorage } from '@/store/devices/device_store.js';
 import { smartServerStorage } from '@/store/smart_server_store.js';
-import { createErrorNotification } from '@/helpers/notificationHelper.js';
+import { normalizeServerBase } from '@/helpers/smartServer.js';
 
 export default {
   name: 'SmartServerCard',
@@ -20,19 +20,6 @@ export default {
     this.login = saved.login;
   },
   methods: {
-    // Приводим ввод к виду http://host[:port]
-    normalizeBase(value) {
-      let s = String(value || '').trim().replace(/\/+$/, '');
-      if (!s) return '';
-      if (!/^https?:\/\//i.test(s)) s = `http://${s}`;
-      try {
-        const u = new URL(s);
-        if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-        return `${u.protocol}//${u.host}`;
-      } catch {
-        return '';
-      }
-    },
     async deviceInfo() {
       const device = await deviceStorage.getActiveDevice();
       if (!device) throw new Error(this.$t('No active device selected'));
@@ -62,7 +49,7 @@ export default {
       if (this.loading) return;
       this.loading = true;
       try {
-        const base = this.normalizeBase(this.url);
+        const base = normalizeServerBase(this.url);
         if (!base) throw new Error(this.$t('Server address is required'));
         if (!this.login || !this.password) throw new Error(this.$t('Login and password are required'));
 
@@ -83,6 +70,8 @@ export default {
         if (!auth || !auth.access_token) {
           throw new Error(auth?.detail || this.$t('Invalid login or password'));
         }
+        // Сохраняем токен сервера: он нужен голосовому помощнику и другим API экосистемы.
+        await smartServerStorage.save({ url: base, login: this.login, token: auth.access_token });
 
         // 3. Привязка токена устройства (сервер сам зарегистрирует устройство, если его нет)
         const res = await invoke('secure_request', {
@@ -102,7 +91,7 @@ export default {
           res.created ? 'Device registered in Smart Server' : 'Device token updated in Smart Server'
         ));
       } catch (e) {
-        this.$store.commit('addNotification', createErrorNotification(typeof e === 'string' ? e : e?.message || String(e)));
+        this.$store.commit('error', typeof e === 'string' ? e : e?.message || String(e));
       } finally {
         this.loading = false;
       }

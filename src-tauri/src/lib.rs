@@ -385,6 +385,157 @@ async fn secure_request(app: AppHandle, payload: RequestPayload) -> Result<Value
     Ok(json_res)
 }
 
+fn json_or_text(text: &str) -> Value {
+    serde_json::from_str(text).unwrap_or_else(|_| Value::String(text.to_string()))
+}
+
+/// JSON-запрос к Умному Серверу (экосистеме UMNI) с Bearer-токеном.
+/// Возвращает HTTP-статус и разобранное тело, чтобы UI отличал 401 от 503.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SmartServerRequestPayload {
+    url: String,
+    method: String,
+    body: Option<Value>,
+    token: Option<String>,
+}
+
+#[tauri::command]
+async fn smart_server_request(
+    app: AppHandle,
+    payload: SmartServerRequestPayload,
+) -> Result<Value, String> {
+    let parsed_url = url::Url::parse(&payload.url).map_err(|_| "Invalid URL")?;
+    ensure_allowed_host(&app, &parsed_url)?;
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let method = payload.method.to_uppercase();
+    let request = match method.as_str() {
+        "GET" => client.get(parsed_url),
+        "POST" => {
+            let mut req = client.post(parsed_url);
+            if let Some(body) = &payload.body {
+                req = req.json(body);
+            }
+            req
+        }
+        "PUT" => {
+            let mut req = client.put(parsed_url);
+            if let Some(body) = &payload.body {
+                req = req.json(body);
+            }
+            req
+        }
+        "DELETE" => client.delete(parsed_url),
+        _ => return Err("Method not supported".into()),
+    };
+    let request = match payload.token.as_deref() {
+        Some(token) if !token.is_empty() => {
+            request.header(reqwest::header::AUTHORIZATION, format!("Bearer {token}"))
+        }
+        _ => request,
+    };
+
+    let response = request.send().await.map_err(|e| e.to_string())?;
+    let status = response.status();
+    let text = response.text().await.map_err(|e| e.to_string())?;
+    let data = json_or_text(&text);
+    Ok(json!({
+        "status": status.as_u16(),
+        "ok": status.is_success(),
+        "data": data
+    }))
+}
+
+/// Загрузка записанного аудио в /api/voice/transcribe (multipart/form-data).
+#[tauri::command]
+async fn voice_transcribe(
+    app: AppHandle,
+    url: String,
+    token: String,
+    audio_bytes: Vec<u8>,
+    filename: Option<String>,
+    content_type: Option<String>,
+) -> Result<Value, String> {
+    let parsed_url = url::Url::parse(&url).map_err(|_| "Invalid URL")?;
+    ensure_allowed_host(&app, &parsed_url)?;
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let part = reqwest::multipart::Part::bytes(audio_bytes)
+        .file_name(filename.unwrap_or_else(|| "audio.webm".to_string()))
+        .mime_str(content_type.as_deref().unwrap_or("audio/webm"))
+        .map_err(|e| e.to_string())?;
+    let form = reqwest::multipart::Form::new().part("audio", part);
+
+    let response = client
+        .post(parsed_url)
+        .header(reqwest::header::AUTHORIZATION, format!("Bearer {token}"))
+        .multipart(form)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let status = response.status();
+    let text = response.text().await.map_err(|e| e.to_string())?;
+    let data = json_or_text(&text);
+    Ok(json!({
+        "status": status.as_u16(),
+        "ok": status.is_success(),
+        "data": data
+    }))
+}
+
+/// Синтез речи через /api/voice/synthesize. Возвращает байты аудио.
+#[tauri::command]
+async fn voice_synthesize(
+    app: AppHandle,
+    url: String,
+    token: String,
+    body: Option<Value>,
+) -> Result<Value, String> {
+    let parsed_url = url::Url::parse(&url).map_err(|_| "Invalid URL")?;
+    ensure_allowed_host(&app, &parsed_url)?;
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let payload = body.unwrap_or_else(|| json!({}));
+    let response = client
+        .post(parsed_url)
+        .header(reqwest::header::AUTHORIZATION, format!("Bearer {token}"))
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let status = response.status();
+    if status.is_success() {
+        let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+        Ok(json!({
+            "status": status.as_u16(),
+            "ok": true,
+            "audio": bytes.to_vec()
+        }))
+    } else {
+        let text = response.text().await.map_err(|e| e.to_string())?;
+        Ok(json!({
+            "status": status.as_u16(),
+            "ok": false,
+            "data": json_or_text(&text)
+        }))
+    }
+}
+
 #[tauri::command]
 async fn upload_firmware(
     url: String,
@@ -861,6 +1012,9 @@ pub fn run() {
             start_mdns_discovery,
             restart_mdns_discovery,
             secure_request,
+            smart_server_request,
+            voice_transcribe,
+            voice_synthesize,
             upload_firmware,
             fetch_storage_file,
             upload_storage_file,

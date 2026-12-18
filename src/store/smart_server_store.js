@@ -10,7 +10,7 @@ const serialized = (fn) => {
   return run;
 };
 
-const EMPTY = { url: '', login: '' };
+const EMPTY = { url: '', login: '', token: '' };
 
 export const smartServerStorage = {
   get() {
@@ -20,10 +20,28 @@ export const smartServerStorage = {
     });
   },
 
-  save({ url, login }) {
+  save({ url, login, token }) {
     return serialized(async () => {
-      await smartServerStore.set('last', { url, login });
+      const saved = (await smartServerStore.get('last')) || {};
+      const sameAccount = saved.url === url && saved.login === login;
+      const next = {
+        url,
+        login,
+        token: token !== undefined ? token : (sameAccount ? (saved.token || '') : '')
+      };
+      await smartServerStore.set('last', next);
       await smartServerStore.save();
+      return next;
+    });
+  },
+
+  clearToken() {
+    return serialized(async () => {
+      const saved = (await smartServerStore.get('last')) || {};
+      const next = { ...EMPTY, ...saved, token: '' };
+      await smartServerStore.set('last', next);
+      await smartServerStore.save();
+      return next;
     });
   }
 };
