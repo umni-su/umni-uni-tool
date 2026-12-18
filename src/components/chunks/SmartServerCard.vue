@@ -2,7 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { storage as deviceStorage } from '@/store/devices/device_store.js';
 import { smartServerStorage } from '@/store/smart_server_store.js';
-import { normalizeServerBase } from '@/helpers/smartServer.js';
+import { normalizeServerBase, saveSmartServerSecret } from '@/helpers/smartServer.js';
 
 export default {
   name: 'SmartServerCard',
@@ -72,6 +72,11 @@ export default {
         }
         // Сохраняем токен сервера: он нужен голосовому помощнику и другим API экосистемы.
         await smartServerStorage.save({ url: base, login: this.login, token: auth.access_token });
+        await saveSmartServerSecret({
+          url: base,
+          login: this.login,
+          password: this.password
+        });
 
         // 3. Привязка токена устройства (сервер сам зарегистрирует устройство, если его нет)
         const res = await invoke('secure_request', {

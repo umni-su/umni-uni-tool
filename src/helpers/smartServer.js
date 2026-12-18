@@ -25,6 +25,39 @@ export function detailText(detail, fallback) {
   return fallback;
 }
 
+export async function saveSmartServerSecret({url, login, password}) {
+  try {
+    await invoke('save_smart_server_secret', {
+      payload: {url, login, password}
+    });
+    return true;
+  } catch (e) {
+    console.warn('Smart server secret was not saved:', e);
+    return false;
+  }
+}
+
+async function clearSmartServerSecret() {
+  try {
+    await invoke('clear_smart_server_secret');
+  } catch {
+    // если защищённое хранилище недоступно, очищать нечего
+  }
+}
+
+export async function forgetSmartServer() {
+  await clearSmartServerSecret();
+  return smartServerStorage.clearToken();
+}
+
+async function expireSession(message = 'Сессия истекла — войдите на сервер заново') {
+  await smartServerStorage.clearToken();
+  await clearSmartServerSecret();
+  const error = new Error(message);
+  error.code = 'SESSION_EXPIRED';
+  throw error;
+}
+
 export async function bindSmartServer({url, login, password}) {
   const base = normalizeServerBase(url);
   if (!base) throw new Error('Укажите адрес сервера');
@@ -50,7 +83,14 @@ export async function bindSmartServer({url, login, password}) {
   }
 
   await smartServerStorage.save({url: base, login, token: auth.access_token});
-  return {base, login, token: auth.access_token, user: auth.user};
+  const passwordSaved = await saveSmartServerSecret({url: base, login, password});
+  return {
+    base,
+    login,
+    token: auth.access_token,
+    user: auth.user,
+    passwordSaved
+  };
 }
 
 async function ensureBound() {
@@ -63,12 +103,57 @@ async function ensureBound() {
   return saved;
 }
 
+async function reauthenticate(saved) {
+  let password = null;
+  try {
+    password = await invoke('load_smart_server_secret', {
+      url: saved.url,
+      login: saved.login
+    });
+  } catch {
+    password = null;
+  }
+  if (!password) {
+    return await expireSession('Сессия истекла — войдите на сервер заново');
+  }
+
+  let auth;
+  try {
+    auth = await invoke('secure_request', {
+      payload: {
+        url: `${saved.url}/api/auth/login/json`,
+        method: 'POST',
+        body: {username: saved.login, password}
+      }
+    });
+  } catch (e) {
+    throw new Error(typeof e === 'string' ? e : (e?.message || 'Сервер недоступен'));
+  }
+  if (!auth?.access_token) {
+    return await expireSession('Сохранённый пароль не подошёл — войдите на сервер заново');
+  }
+
+  await smartServerStorage.save({
+    url: saved.url,
+    login: saved.login,
+    token: auth.access_token
+  });
+  return auth.access_token;
+}
+
+async function invokeWithSessionRetry(saved, call) {
+  let token = saved.token;
+  let res = await call(token);
+  if (res?.status === 401) {
+    token = await reauthenticate(saved);
+    res = await call(token);
+  }
+  return res;
+}
+
 async function checkEnvelope(res, fallback) {
   if (res?.status === 401) {
-    await smartServerStorage.clearToken();
-    const error = new Error('Сессия истекла — войдите на сервер заново');
-    error.code = 'SESSION_EXPIRED';
-    throw error;
+    return await expireSession();
   }
   if (!res?.ok) {
     throw new Error(detailText(res?.data?.detail, `${fallback} (${res?.status ?? '?'})`));
@@ -80,15 +165,16 @@ export async function smartServerRequest(path, {method = 'GET', body = null} = {
   const saved = await ensureBound();
   let res;
   try {
-    res = await invoke('smart_server_request', {
+    res = await invokeWithSessionRetry(saved, token => invoke('smart_server_request', {
       payload: {
         url: `${saved.url}${path}`,
         method,
         body,
-        token: saved.token
+        token
       }
-    });
+    }));
   } catch (e) {
+    if (e?.code === 'SESSION_EXPIRED') throw e;
     throw new Error(typeof e === 'string' ? e : (e?.message || 'Сервер недоступен'));
   }
   return await checkEnvelope(res, 'Ошибка сервера');
@@ -98,14 +184,15 @@ export async function transcribeAudio({bytes, filename, contentType}) {
   const saved = await ensureBound();
   let res;
   try {
-    res = await invoke('voice_transcribe', {
+    res = await invokeWithSessionRetry(saved, token => invoke('voice_transcribe', {
       url: `${saved.url}/api/voice/transcribe`,
-      token: saved.token,
+      token,
       audioBytes: Array.from(bytes),
       filename,
       contentType
-    });
+    }));
   } catch (e) {
+    if (e?.code === 'SESSION_EXPIRED') throw e;
     throw new Error(typeof e === 'string' ? e : (e?.message || 'Сервер недоступен'));
   }
   const data = await checkEnvelope(res, 'Не удалось распознать речь');
@@ -116,19 +203,17 @@ export async function synthesizeSpeech(text) {
   const saved = await ensureBound();
   let res;
   try {
-    res = await invoke('voice_synthesize', {
+    res = await invokeWithSessionRetry(saved, token => invoke('voice_synthesize', {
       url: `${saved.url}/api/voice/synthesize`,
-      token: saved.token,
+      token,
       body: {text, format: 'wav'}
-    });
+    }));
   } catch (e) {
+    if (e?.code === 'SESSION_EXPIRED') throw e;
     throw new Error(typeof e === 'string' ? e : (e?.message || 'Сервер недоступен'));
   }
   if (res?.status === 401) {
-    await smartServerStorage.clearToken();
-    const error = new Error('Сессия истекла — войдите на сервер заново');
-    error.code = 'SESSION_EXPIRED';
-    throw error;
+    return await expireSession();
   }
   if (!res?.ok) {
     throw new Error(detailText(res?.data?.detail, `Синтез речи недоступен (${res?.status ?? '?'})`));

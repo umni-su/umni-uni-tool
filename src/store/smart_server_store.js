@@ -1,6 +1,7 @@
 import { LazyStore } from '@tauri-apps/plugin-store';
 
-// Последний адрес и логин Умного Сервера. Пароль намеренно не сохраняется.
+// Последний адрес, логин и токен Умного Сервера.
+// Пароль здесь не хранится: Rust сохраняет его в системном хранилище учётных данных.
 const smartServerStore = new LazyStore('smart-server.json');
 
 let queue = Promise.resolve();

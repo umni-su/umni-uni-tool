@@ -40,6 +40,11 @@ sha2 = "0.10"
 hex = "0.4"
 rand = "0.8"
 
+# Пароль привязки Умного Сервера хранится в системном хранилище
+# (Windows Credential Manager / macOS Keychain / Secret Service).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = "4.2.0"
+
 # Smaller release binaries. Keep panic=unwind if a crate starts relying on
 # catch_unwind; Tauri's standard recommendation is abort.
 [profile.release]

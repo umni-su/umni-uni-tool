@@ -2,6 +2,7 @@
 import {smartServerStorage} from '@/store/smart_server_store.js';
 import {
   bindSmartServer,
+  forgetSmartServer,
   smartServerRequest,
   synthesizeSpeech,
   transcribeAudio
@@ -84,7 +85,11 @@ export default {
         this.server = {url: result.base, login: result.login, token: result.token};
         this.serverForm.password = '';
         this.showServerForm = false;
-        this.$store.commit('success', this.$t('Voice server bound'));
+        if (result.passwordSaved === false) {
+          this.$store.commit('warning', this.$t('Voice server bound without password'));
+        } else {
+          this.$store.commit('success', this.$t('Voice server bound'));
+        }
         await this.refreshStatus();
       } catch (e) {
         this.serverError = e?.message || this.$t('Voice server bind failed');
@@ -93,7 +98,7 @@ export default {
       }
     },
     async forgetToken() {
-      await smartServerStorage.clearToken();
+      await forgetSmartServer();
       this.server.token = '';
       this.serverForm.password = '';
       this.showServerForm = true;
@@ -382,7 +387,8 @@ export default {
           variant="text"
           color="default"
           density="comfortable"
-          :title="$t('Voice forget token')"
+          :aria-label="$t('Voice forget binding')"
+          :title="$t('Voice forget binding')"
           @click="forgetToken"
         />
       </template>

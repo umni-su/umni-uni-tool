@@ -389,6 +389,89 @@ fn json_or_text(text: &str) -> Value {
     serde_json::from_str(text).unwrap_or_else(|_| Value::String(text.to_string()))
 }
 
+#[derive(Deserialize)]
+struct SmartServerSecretPayload {
+    url: String,
+    login: String,
+    password: String,
+}
+
+const SMART_SERVER_SECRET_SERVICE: &str = "su.umni.uni.tool";
+const SMART_SERVER_SECRET_USER: &str = "smart-server";
+
+/// Сохранить пароль привязки Умного Сервера в системное хранилище учётных данных.
+/// В smart-server.json пароль не попадает.
+#[tauri::command]
+fn save_smart_server_secret(payload: SmartServerSecretPayload) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = payload;
+        return Err("Secure credential storage is not supported on Android".into());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let entry = keyring::Entry::new(SMART_SERVER_SECRET_SERVICE, SMART_SERVER_SECRET_USER)
+            .map_err(|e| e.to_string())?;
+        let value = json!({
+            "url": payload.url,
+            "login": payload.login,
+            "password": payload.password
+        })
+        .to_string();
+        entry.set_password(&value).map_err(|e| e.to_string())
+    }
+}
+
+/// Загрузить пароль привязки для текущих url/login. Чужой или старый секрет игнорируется.
+#[tauri::command]
+fn load_smart_server_secret(url: String, login: String) -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = (url, login);
+        return Ok(None);
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let entry = keyring::Entry::new(SMART_SERVER_SECRET_SERVICE, SMART_SERVER_SECRET_USER)
+            .map_err(|e| e.to_string())?;
+        let raw = match entry.get_password() {
+            Ok(value) => value,
+            Err(_) => return Ok(None),
+        };
+        let value: Value = match serde_json::from_str(&raw) {
+            Ok(parsed) => parsed,
+            Err(_) => return Ok(None),
+        };
+        if value.get("url").and_then(Value::as_str) != Some(url.as_str())
+            || value.get("login").and_then(Value::as_str) != Some(login.as_str())
+        {
+            return Ok(None);
+        }
+        Ok(value
+            .get("password")
+            .and_then(Value::as_str)
+            .map(|item| item.to_string()))
+    }
+}
+
+/// Удалить сохранённый пароль привязки.
+#[tauri::command]
+fn clear_smart_server_secret() -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        return Ok(());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        if let Ok(entry) =
+            keyring::Entry::new(SMART_SERVER_SECRET_SERVICE, SMART_SERVER_SECRET_USER)
+        {
+            let _ = entry.delete_credential();
+        }
+        Ok(())
+    }
+}
+
 /// JSON-запрос к Умному Серверу (экосистеме UMNI) с Bearer-токеном.
 /// Возвращает HTTP-статус и разобранное тело, чтобы UI отличал 401 от 503.
 #[derive(Deserialize)]
@@ -1013,6 +1096,9 @@ pub fn run() {
             restart_mdns_discovery,
             secure_request,
             smart_server_request,
+            save_smart_server_secret,
+            load_smart_server_secret,
+            clear_smart_server_secret,
             voice_transcribe,
             voice_synthesize,
             upload_firmware,
