@@ -31,6 +31,9 @@ export default {
       mediaStream: null,
       mediaChunks: [],
       recordTimeout: null,
+      speaking: false,
+      ttsPending: false,
+      ttsRequestSeq: 0,
       ttsAudio: null,
       ttsUrl: null
     };
@@ -66,7 +69,7 @@ export default {
   beforeUnmount() {
     this.stopRecording();
     this.cleanupRecorder();
-    this.cleanupAudio();
+    this.interruptSpeech();
   },
   methods: {
     async loadServer() {
@@ -145,6 +148,7 @@ export default {
         this.serverError = this.$t('Voice bind server first');
         return;
       }
+      this.interruptSpeech();
       this.sending = true;
       try {
         const result = await smartServerRequest('/api/voice/command', {
@@ -198,6 +202,7 @@ export default {
     },
     async startRecording() {
       if (this.pttDisabled) return;
+      this.interruptSpeech();
       if (!navigator.mediaDevices?.getUserMedia || typeof window.MediaRecorder === 'undefined') {
         this.$store.commit('error', this.$t('Voice microphone unsupported'));
         return;
@@ -323,23 +328,48 @@ export default {
     },
     async speak(text) {
       if (!text || !this.ttsReady) return;
+      this.cleanupAudio();
+      const seq = ++this.ttsRequestSeq;
+      this.ttsPending = true;
       try {
         const bytes = await synthesizeSpeech(text);
+        if (seq !== this.ttsRequestSeq) return;
         if (!bytes?.length) return;
-        this.cleanupAudio();
         const blob = new Blob([new Uint8Array(bytes)], {type: 'audio/wav'});
-        this.ttsUrl = URL.createObjectURL(blob);
-        this.ttsAudio = new window.Audio(this.ttsUrl);
-        this.ttsAudio.onended = () => this.cleanupAudio();
-        await this.ttsAudio.play().catch(() => {});
+        const url = URL.createObjectURL(blob);
+        const audio = new window.Audio(url);
+        this.ttsUrl = url;
+        this.ttsAudio = audio;
+        audio.onplaying = () => {
+          if (this.ttsAudio === audio) this.speaking = true;
+        };
+        audio.onended = () => {
+          if (this.ttsAudio === audio) this.cleanupAudio();
+        };
+        audio.onerror = () => {
+          if (this.ttsAudio === audio) this.cleanupAudio();
+        };
+        try {
+          await audio.play();
+          if (seq === this.ttsRequestSeq && this.ttsAudio === audio) {
+            this.speaking = true;
+          }
+        } catch {
+          if (this.ttsAudio === audio) this.cleanupAudio();
+        }
       } catch (e) {
         if (e?.code === 'SESSION_EXPIRED') {
           await this.sessionExpired(e.message);
         }
+      } finally {
+        if (seq === this.ttsRequestSeq) this.ttsPending = false;
       }
     },
     cleanupAudio() {
       if (this.ttsAudio) {
+        this.ttsAudio.onplaying = null;
+        this.ttsAudio.onended = null;
+        this.ttsAudio.onerror = null;
         this.ttsAudio.pause();
         this.ttsAudio = null;
       }
@@ -347,6 +377,12 @@ export default {
         URL.revokeObjectURL(this.ttsUrl);
         this.ttsUrl = null;
       }
+      this.speaking = false;
+    },
+    interruptSpeech() {
+      this.ttsRequestSeq += 1;
+      this.ttsPending = false;
+      this.cleanupAudio();
     },
     confidence(value) {
       return `${Math.round((value || 0) * 100)}%`;
@@ -571,6 +607,37 @@ export default {
           <div class="text-body-2 text-medium-emphasis mt-3 text-center">
             {{ pttHint }}
           </div>
+          <div
+            v-if="speaking || ttsPending"
+            class="voice-playback d-flex flex-wrap align-center justify-center ga-3 mt-4 px-4 py-2 rounded-pill"
+            role="status"
+            aria-live="polite"
+          >
+            <div
+              class="voice-equalizer"
+              :class="{'voice-equalizer--active': speaking}"
+              aria-hidden="true"
+            >
+              <span
+                v-for="bar in 5"
+                :key="bar"
+                :style="{animationDelay: `${(bar - 1) * 0.12}s`}"
+              />
+            </div>
+            <span class="text-body-2">
+              {{ speaking ? $t('Voice speaking') : $t('Voice synthesizing') }}
+            </span>
+            <VBtn
+              prepend-icon="mdi-stop"
+              size="small"
+              variant="tonal"
+              color="primary"
+              :text="$t('Voice interrupt speech')"
+              :aria-label="$t('Voice interrupt speech')"
+              :title="$t('Voice interrupt speech')"
+              @click="interruptSpeech"
+            />
+          </div>
         </div>
 
         <div
@@ -617,6 +684,48 @@ export default {
 </template>
 
 <style scoped>
+.voice-playback {
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.voice-equalizer {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+}
+
+.voice-equalizer span {
+  display: block;
+  width: 3px;
+  height: 8px;
+  border-radius: 3px;
+  background: rgb(var(--v-theme-primary));
+  opacity: 0.45;
+}
+
+.voice-equalizer--active span {
+  opacity: 1;
+  animation: voice-equalizer 0.85s ease-in-out infinite;
+}
+
+@keyframes voice-equalizer {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(2.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-equalizer--active span {
+    animation: none;
+    transform: scaleY(1.4);
+  }
+}
+
 .voice-recording {
   animation: voice-pulse 1.2s ease-in-out infinite;
 }

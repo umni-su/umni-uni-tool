@@ -556,6 +556,7 @@
   "Voice forget token": "Забыть токен сервера",
   "Voice history": "История запросов",
   "Voice hold to talk": "Удерживайте, чтобы говорить",
+  "Voice interrupt speech": "Прервать озвучку",
   "Voice link server": "Привязать сервер",
   "Voice link server hint": "Войдите в Умный сервер UMNI. Пароль сохраняется в защищённом хранилище ОС, чтобы сессия продлевалась автоматически; его можно удалить кнопкой «Забыть привязку».",
   "Voice microphone denied": "Доступ к микрофону запрещён",
@@ -577,9 +578,11 @@
   "Voice smart server": "Умный сервер",
   "Voice source text": "Текст",
   "Voice source voice": "Голос",
+  "Voice speaking": "Помощник говорит",
   "Voice speech not recognized": "Не удалось распознать речь",
   "Voice status failed": "Не удалось получить статус голосового API",
   "Voice stt unavailable": "Распознавание речи на сервере пока не настроено — используйте текст.",
+  "Voice synthesizing": "Готовим озвучку…",
   "Voice text only fallback hint": "STT на сервере пока не подключён. Текстовые команды работают уже сейчас; кнопка микрофона станет активной после настройки STT.",
   "Voice transcribing": "Распознаём речь…"
 }
