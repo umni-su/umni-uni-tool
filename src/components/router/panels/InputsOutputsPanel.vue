@@ -13,6 +13,11 @@ export default {
         capability: null,
         identifier: null,
         value: null,
+      },
+      errors: {
+        outputs: null,
+        inputs: null,
+        opencollectors: null,
       }
     }
   },
@@ -47,20 +52,23 @@ export default {
     await this.getData();
   },
   methods:{
-    async getInputs(){
-      await this.$store.dispatch('getConf', 'inputs').catch(e=>{
+    async loadConf(section){
+      try {
+        await this.$store.dispatch('getConf', section)
+        this.errors[section] = null
+      } catch (e) {
+        this.errors[section] = e?.message || String(e)
         console.log(e)
-      });
+      }
+    },
+    async getInputs(){
+      await this.loadConf('inputs');
     },
     async getOutputs(){
-      await this.$store.dispatch('getConf', 'outputs').catch(e=>{
-        console.log(e)
-      });
+      await this.loadConf('outputs');
     },
     async getOpenCollectors(){
-      await this.$store.dispatch('getConf', 'opencollectors').catch(e=>{
-        console.log(e)
-      });
+      await this.loadConf('opencollectors');
     },
     async getData(){
       if(this.hasOutputs){
@@ -98,6 +106,15 @@ export default {
             {{ $t('Outputs') }}
           </VExpansionPanelTitle>
           <VExpansionPanelText>
+            <VAlert
+              v-if="errors.outputs"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mb-2"
+            >
+              {{ errors.outputs }}
+            </VAlert>
             <RelaysPanel />
           </VExpansionPanelText>
         </VExpansionPanel>
@@ -109,6 +126,15 @@ export default {
             {{ $t('Inputs') }}
           </VExpansionPanelTitle>
           <VExpansionPanelText>
+            <VAlert
+              v-if="errors.inputs"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mb-2"
+            >
+              {{ errors.inputs }}
+            </VAlert>
             <InputsPanel />
           </VExpansionPanelText>
         </VExpansionPanel>
@@ -120,6 +146,15 @@ export default {
             {{ $t('Open collector') }}
           </VExpansionPanelTitle>
           <VExpansionPanelText>
+            <VAlert
+              v-if="errors.opencollectors"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mb-2"
+            >
+              {{ errors.opencollectors }}
+            </VAlert>
             <OpenollectorsPanel />
           </VExpansionPanelText>
         </VExpansionPanel>

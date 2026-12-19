@@ -457,7 +457,7 @@ export default {
         { section },
         commit,
         undefined,
-        false,
+        true,
         guard
       )
 

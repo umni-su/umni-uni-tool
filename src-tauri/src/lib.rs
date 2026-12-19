@@ -381,8 +381,27 @@ async fn secure_request(app: AppHandle, payload: RequestPayload) -> Result<Value
     let request_builder = apply_headers(request_builder, &headers);
 
     let response = request_builder.send().await.map_err(|e| e.to_string())?;
-    let json_res: Value = response.json().await.map_err(|e| e.to_string())?;
-    Ok(json_res)
+    let status = response.status();
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    // Прошивка может вернуть невалидный UTF-8 (например, обрезанную кириллицу
+    // в label). Мягкое декодирование не даёт одному битому символу сломать
+    // разбор всего JSON-ответа.
+    let text = String::from_utf8_lossy(&bytes);
+    match serde_json::from_str(&text) {
+        Ok(json_res) => Ok(json_res),
+        Err(e) => {
+            let snippet: String = text.chars().take(300).collect();
+            let body = snippet.trim();
+            if body.is_empty() {
+                Err(format!("HTTP {}: invalid JSON response ({e})", status.as_u16()))
+            } else {
+                Err(format!(
+                    "HTTP {}: invalid JSON response ({e}): {body}",
+                    status.as_u16()
+                ))
+            }
+        }
+    }
 }
 
 fn json_or_text(text: &str) -> Value {

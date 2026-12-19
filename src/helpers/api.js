@@ -103,11 +103,14 @@ export async function secureApiRequest(
       throw error
     }
 
-    const customError = new Error(error)
+    const message = typeof error === 'string'
+      ? error
+      : (error?.message || String(error))
+    const customError = new Error(message)
     customError.code = 500
-    customError.message = error.message
+    customError.cause = error
     customError.stale = !isCurrent()
-    console.error(`Secure Request Error [${method}]:`, error)
+    console.error(`Secure Request Error [${method}] ${url}:`, error)
     if(commit && isCurrent()){
       if(! silent){
         commit('setAppError', customError, {root:true})
