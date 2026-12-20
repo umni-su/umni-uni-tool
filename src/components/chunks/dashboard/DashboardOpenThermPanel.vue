@@ -1,5 +1,7 @@
 <script>
 import {formatNumber} from '@/helpers/dashboard.js'
+import {openthermFaultFromFields} from '@/helpers/opentherm.js'
+import BoilerError from '@/components/chunks/BoilerError.vue'
 
 /**
  * Тело композитной карточки котла (src: ot:panel).
@@ -7,6 +9,7 @@ import {formatNumber} from '@/helpers/dashboard.js'
  */
 export default {
   name: 'DashboardOpenThermPanel',
+  components: {BoilerError},
   props: {
     state: {
       type: Object,
@@ -48,18 +51,8 @@ export default {
     flameOn() {
       return !!this.fields.flame_on?.value
     },
-    hasFault() {
-      return !!this.fields.is_fault?.value
-    },
-    faultCode() {
-      const code = Number(this.fields.fault_code?.value)
-      return Number.isFinite(code) ? code : 0
-    },
-    resetAvailable() {
-      return this.fields.reset_available ? !!this.fields.reset_available.value : true
-    },
-    resetPending() {
-      return !!this.fields.reset_pending?.value
+    fault() {
+      return openthermFaultFromFields(this.fields)
     },
     temperatureLabel() {
       return formatNumber(this.fields.boiler_temperature, 1)
@@ -188,33 +181,11 @@ export default {
   </div>
 
   <template v-else>
-    <VAlert
-      v-if="hasFault"
-      type="error"
-      variant="tonal"
-      density="compact"
-      class="mb-3"
-    >
-      <div class="d-flex align-center flex-wrap ga-2">
-        <VIcon
-          icon="mdi-alert"
-          size="18"
-        />
-        <span class="text-body-medium">
-          {{ $t('Boiler error') }}<template v-if="faultCode"> · {{ $t('Code') }} {{ faultCode }}</template>
-        </span>
-        <VSpacer />
-        <VBtn
-          size="small"
-          variant="flat"
-          color="error"
-          :text="$t('Reset')"
-          :disabled="!resetAvailable || resetting || resetPending"
-          :loading="resetting || resetPending"
-          @click="$emit('reset')"
-        />
-      </div>
-    </VAlert>
+    <BoilerError
+      :fault="fault"
+      :resetting="resetting"
+      @reset="$emit('reset')"
+    />
 
     <div
       v-if="ch"

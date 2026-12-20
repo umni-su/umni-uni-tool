@@ -1,17 +1,20 @@
 <script>
 import DebugCard from '@/components/chunks/DebugCard.vue';
 import FeatureCard from '@/components/chunks/FeatureCard.vue';
+import BoilerError from '@/components/chunks/BoilerError.vue';
 
 import debounce from '@/helpers/debounce.js';
+import {openthermFaultFromState, resetReasonKey} from '@/helpers/opentherm.js';
 
 export default {
   name: 'ClimatePanel',
-  components: {FeatureCard, DebugCard},
+  components: {BoilerError, FeatureCard, DebugCard},
   data() {
     return {
       dbFn: null,
       firstRun: true,
       loading: false,
+      resetting: false,
       values: {
         en: false,
         ch_en: false,
@@ -31,6 +34,9 @@ export default {
     },
     state() {
       return this.$store.getters['getOpenThermData']
+    },
+    fault() {
+      return openthermFaultFromState(this.state)
     },
     enabled(){
       return this.state?.en
@@ -186,6 +192,31 @@ export default {
         this.loading = false
       })
     },
+    async resetFault() {
+      if (this.resetting) return
+      this.resetting = true
+      let res
+      try {
+        res = await this.$store.dispatch('resetBoilerErrors')
+      } finally {
+        this.resetting = false
+      }
+
+      if (!res?.success) {
+        this.$store.commit('error', res?.error || this.$t('Operation failed'))
+        return
+      }
+
+      const reason = res.data?.reason
+      if (reason === 'ok') {
+        this.$store.commit('success', this.$t('Boiler error reset'))
+      } else if (reason === 'no_fault') {
+        this.$store.commit('info', this.$t('No active boiler fault'))
+      } else {
+        this.$store.commit('error', this.$t(resetReasonKey(reason)))
+      }
+      await this.getState()
+    },
     async onValuesChanged(){
       if(this.firstRun){
         this.firstRun = false
@@ -209,6 +240,13 @@ export default {
       class="pa-0"
       color="transparent"
     >
+      <BoilerError
+        v-if="fault.active"
+        expanded
+        :fault="fault"
+        :resetting="resetting"
+        @reset="resetFault"
+      />
       <VRow>
         <VCol
           cols="12"
